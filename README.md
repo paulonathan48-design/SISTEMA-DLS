@@ -21,15 +21,19 @@ sem migração de banco.
 > administrador durante a janela; a diferença de uma demanda em relação ao
 > backup pré-migração é essa exclusão, não perda da migração.
 
-## Status de produção (25/11/2026)
+## Status de produção (atualizado em 01/12/2026)
 
 - **Migração:** v5 idempotente + reconciliação + v6 executadas no SQL Editor do
   Supabase em uma transação. O schema cache foi recarregado; as tabelas v6 e as
   RPCs existem e as duas tabelas novas têm RLS habilitado com uma política cada.
-- **Frontend:** deploy de `57430ab` na Vercel; o domínio
-  `https://sistema-dls.vercel.app` serve a versão v5/v6. O commit inclui a
-  reutilização do formatador `Intl` que reduziu o relatório completo de ~11–14 s
-  para ~4,2 s.
+- **Frontend:** deploy atual de `0f36313` na Vercel; o domínio
+  `https://sistema-dls.vercel.app` serve a versão v5/v6 com **cálculos como
+  indicador principal**. O commit `57430ab` foi o rollout v5/v6 que reutilizou o
+  formatador `Intl` e reduziu o relatório completo de ~11–14 s para ~4,2 s.
+- **Indicadores por cálculo (01/12/2026):** dashboard, relatórios, ranking e
+  XLSX usam cálculos por padrão; demandas continuam como visão opcional. O
+  ranking reinicia no mês atual, exibe o total histórico e aceita período
+  próprio. Suíte estática: **82/82**.
 - **Linha de base no momento da migração:** 1.416 demandas, 1.347 reclamantes,
   1.416 cálculos e 1.423 vínculos; zero demanda sem filhos, zero cálculo aberto
   em demanda entregue, zero `bulk_pendentes`, zero cálculo entregue sem crédito
