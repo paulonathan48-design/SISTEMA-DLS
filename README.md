@@ -97,8 +97,10 @@ sem migração de banco.
 
 ## Funcionalidades implementadas
 
-- Demanda continua sendo a unidade principal de Kanban, SLA, prazo e relatório;
-  os cálculos são registros filhos.
+- Demandas continuam sendo a unidade operacional de Kanban, agenda e prazos.
+  Dashboard, relatórios, rankings e exportações gerenciais usam **cálculos** como
+  indicador principal; a contagem de demandas permanece disponível como visão
+  opcional.
 - Múltiplos reclamantes por demanda, com um reclamante legado principal
   preservado para compatibilidade.
 - Equipe operacional com **um único responsável principal ativo** e
@@ -125,8 +127,10 @@ sem migração de banco.
   piso no maior ID já existente. A v5 adiciona `dls_next_demand_sequence` e
   fortalece `dls_next_sequence`; assim uma sequência legada defasada (por exemplo,
   `main = 100` com IDs `DLS-1023`) não gera IDs antigos ou colidentes.
-- O XLSX detalhado contém abas `Demandas`, `Reclamantes`, `Equipe` e
-  `Calculos`, com uma linha por relacionamento e IDs preservados.
+- O XLSX detalhado contém abas de resumo, `Calculistas`, `Demandas`,
+  `Reclamantes`, `Equipe`, `Clientes`, `Calculos`, `Producao diaria`,
+  `Producao mensal`, `Produtividade`, `Conclusoes`, `Impugnacao` e
+  `Producao calculos`, com uma linha por relacionamento e IDs preservados.
 - A identidade visual DLS é aplicada na sidebar, no cabeçalho global, no login,
   na configuração inicial, na aba Relatórios, no favicon e nos cabeçalhos de impressão. O
   logotipo completo e a marca compacta ficam em `assets/` e também embutidos
@@ -145,10 +149,17 @@ sem migração de banco.
   vínculos**, o relatório completo levou ~4,2 s (antes da otimização, ~11–14 s),
   as demandas ~2,5 s e a produção de cálculos ~0,8 s, sem erros de console e
   mantendo o logo em todas as abas.
-- Relatórios e exportações mantêm separados:
-  - indicadores de **demandas** (regra legada por `dls_demandas`);
-  - indicadores de **produção de cálculos** (uma linha por cálculo, crédito e
-    `concluido_em` do cálculo, com filtros e detalhe auditável).
+- Relatórios e exportações usam **cálculos como padrão** e mantêm a visão de
+  demandas como opção explícita:
+  - **cálculos**: uma linha por cálculo, crédito congelado e `concluido_em` do
+    cálculo; incluem criados/concluídos no período, hoje, mês, total cadastrado,
+    total histórico concluído e itens sem data;
+  - **demandas**: regra legada por `dls_demandas`, preservada para conferência e
+    detalhe operacional.
+- O ranking do dashboard usa cálculos concluídos no período selecionado,
+  **mês atual por padrão**, reinicia na virada do mês e exibe o total histórico
+  ao lado da pontuação do período. O período do ranking é independente do
+  período dos demais indicadores.
 - A exclusão de uma demanda usa a RPC transacional
   `dls_excluir_demanda_completa`; a exclusão isolada de reclamante com cálculo é
   bloqueada por `ON DELETE RESTRICT`.

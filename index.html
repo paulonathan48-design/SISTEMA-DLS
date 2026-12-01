@@ -2169,9 +2169,15 @@
           <div class="text-xs text-muted" id="dashboardPeriodoLabel">Carregando indicadores...</div>
         </div>
         <div class="sec-actions" style="align-items:center;gap:8px;flex-wrap:wrap">
+          <label for="dashboardUnidade" class="text-xs text-muted">Indicadores</label>
+          <select class="form-select" id="dashboardUnidade" style="width:170px;padding:6px 10px" onchange="renderDashboard()" aria-label="Unidade dos indicadores">
+            <option value="calculos" selected>Cálculos (padrão)</option>
+            <option value="demandas">Demandas (opcional)</option>
+          </select>
           <label for="dashboardPeriodo" class="text-xs text-muted">Período</label>
           <select class="form-select" id="dashboardPeriodo" style="width:180px;padding:6px 10px" onchange="aplicarPresetDashboard(this.value)">
             <option value="mes_atual" selected>Mês atual</option>
+            <option value="mes_anterior">Mês anterior</option>
             <option value="trimestre_atual">Trimestre atual</option>
             <option value="semestre_atual">Semestre atual</option>
             <option value="ano_atual">Ano atual</option>
@@ -2193,72 +2199,93 @@
       <div class="alert-banner critical mb20" id="alertBanner">
         <i class="fas fa-exclamation-triangle"></i>
         <strong>Atenção:</strong> <span id="alertText">Verificando prazos críticos...</span>
-        <button class="btn btn-sm"
+        <button class="btn btn-sm" id="alertActionBtn"
           style="margin-left:auto;background:rgba(198,40,40,.3);color:var(--red-bright);border:1px solid var(--red-bright)"
-          onclick="showPage('prazos')">Ver Prazos</button>
+          onclick="abrirCriticosDashboard()">Ver cálculos</button>
       </div>
-      <div class="text-xs text-muted mb8" style="text-transform:uppercase;letter-spacing:.5px">Bloco A — Demandas no período</div>
+      <div class="text-xs text-muted mb8" id="dashboardBlocoATitulo" style="text-transform:uppercase;letter-spacing:.5px">Bloco A — Cálculos no período</div>
       <div class="grid-4 mb20" id="kpiCards"></div>
-      <div class="text-xs text-muted mb8" style="text-transform:uppercase;letter-spacing:.5px">Bloco B — Cálculos jurídicos e indicadores</div>
+      <div class="text-xs text-muted mb8" id="dashboardBlocoBTitulo" style="text-transform:uppercase;letter-spacing:.5px">Bloco B — Posição atual dos cálculos</div>
       <div class="grid-4 mb20" id="kpiCards2"></div>
-      <div class="text-xs text-muted mb8" style="text-transform:uppercase;letter-spacing:.5px">Bloco C — Posição atual (snapshot)</div>
+      <div class="text-xs text-muted mb8" id="dashboardBlocoCTitulo" style="text-transform:uppercase;letter-spacing:.5px">Bloco C — Detalhamento dos cálculos</div>
       <div class="grid-4 mb20" id="kpiCardsCurrent"></div>
       <div class="grid-21 mb20">
         <div class="card">
           <div class="card-header">
-            <span class="card-title">Demandas recebidas (individual/coletiva) x concluídas</span>
+            <span class="card-title" id="dashboardVolumeTitle">Cálculos cadastrados x concluídos</span>
             <div class="text-xs text-muted" id="chartVolumePeriodo"></div>
           </div>
           <div class="chart-container" style="height:220px"><canvas id="chartVolume"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-header"><span class="card-title" id="chartStatusTitle">Status Atual</span></div>
+          <div class="card-header"><span class="card-title" id="chartStatusTitle">Status atual dos cálculos</span></div>
           <div class="chart-container" style="height:220px"><canvas id="chartStatus"></canvas></div>
         </div>
       </div>
       <div class="grid-3 mb20">
-        <div class="card">
-          <div class="card-header"><span class="card-title">Cálculos cadastrados x concluídos</span></div>
-          <div class="chart-container" style="height:210px"><canvas id="chartCalcVolume"></canvas></div>
-        </div>
-        <div class="card">
+        <div class="card" data-dashboard-view="calculos">
           <div class="card-header"><span class="card-title">Cálculos por tipo (cadastrados no período)</span></div>
           <div class="chart-container" style="height:210px"><canvas id="chartCalcTipos"></canvas></div>
           <div class="text-xs text-muted" id="dashboardCalcModResumo" style="padding:0 14px 12px"></div>
         </div>
-        <div class="card">
+        <div class="card" data-dashboard-view="calculos">
+          <div class="card-header"><span class="card-title">Cálculos por modalidade (cadastrados no período)</span></div>
+          <div class="chart-container" style="height:210px"><canvas id="chartCalcModalidade"></canvas></div>
+        </div>
+        <div class="card" data-dashboard-view="calculos">
           <div class="card-header"><span class="card-title">Cálculos por status (posição atual)</span></div>
           <div class="chart-container" style="height:210px"><canvas id="chartCalcStatus"></canvas></div>
         </div>
+        <div class="card" data-dashboard-view="demandas">
+          <div class="card-header"><span class="card-title">Demandas por tipo principal (recebidas no período)</span></div>
+          <div class="chart-container" style="height:210px"><canvas id="chartDemandaTipos"></canvas></div>
+        </div>
+        <div class="card" data-dashboard-view="demandas">
+          <div class="card-header"><span class="card-title">Demandas por modalidade (recebidas no período)</span></div>
+          <div class="chart-container" style="height:210px"><canvas id="chartModalidade"></canvas></div>
+          <div class="text-xs text-muted" id="dashboardImpugnacaoResumo" style="padding:0 14px 12px"></div>
+        </div>
+        <div class="card" data-dashboard-view="demandas">
+          <div class="card-header"><span class="card-title">Demandas por status (posição atual)</span></div>
+          <div class="chart-container" style="height:210px"><canvas id="chartDemandaStatus"></canvas></div>
+        </div>
       </div>
-      <div class="text-xs text-muted mb8" style="text-transform:uppercase;letter-spacing:.5px">Bloco D — Produtividade e conclusão</div>
-      <div class="grid-2 mb20">
-        <div class="card">
+      <div class="text-xs text-muted mb8" id="dashboardBlocoDTitulo" style="text-transform:uppercase;letter-spacing:.5px">Bloco D — Ranking e conclusões</div>
+      <div class="grid-2 mb20" id="dashboardBottomGrid">
+        <div class="card" data-dashboard-view="demandas" id="dashboardConclusaoCard">
           <div class="card-header"><span class="card-title">Classificações de conclusão no período</span></div>
           <div class="chart-container" style="height:200px"><canvas id="chartConclusao"></canvas></div>
           <div class="text-xs text-muted" id="dashboardConclusaoResumo" style="padding:0 14px 12px"></div>
         </div>
-        <div class="card">
-          <div class="card-header"><span class="card-title">Demandas recebidas por modalidade</span></div>
-          <div class="chart-container" style="height:200px"><canvas id="chartModalidade"></canvas></div>
-          <div class="text-xs text-muted" id="dashboardImpugnacaoResumo" style="padding:0 14px 12px"></div>
-        </div>
-      </div>
-      <div class="grid-12 mb20">
-        <div class="card">
-          <div class="card-header">
-            <span class="card-title"><i class="fas fa-fire"
-                style="color:var(--red-bright);margin-right:6px"></i>Demandas Críticas</span>
-            <button class="btn btn-ghost btn-sm" onclick="showPage('prazos')">Ver todos</button>
+        <div class="card" id="dashboardRankingCard">
+          <div class="card-header" style="flex-wrap:wrap;gap:8px">
+            <span class="card-title"><i class="fas fa-trophy" style="color:var(--amber);margin-right:6px"></i>Ranking Calculistas</span>
+            <div class="flex gap4" style="align-items:center;flex-wrap:wrap">
+              <select class="form-select" id="rankingPeriodo" style="width:150px;padding:5px 8px" onchange="aplicarPresetRanking(this.value)" aria-label="Período do ranking">
+                <option value="mes_atual" selected>Mês atual</option>
+                <option value="mes_anterior">Mês anterior</option>
+                <option value="ultimos_30">Últimos 30 dias</option>
+                <option value="trimestre_atual">Trimestre atual</option>
+                <option value="ano_atual">Ano atual</option>
+                <option value="todo">Todo o período</option>
+                <option value="personalizado">Personalizado</option>
+              </select>
+              <input type="date" class="form-input" id="rankingInicio" style="width:126px;padding:5px 8px" onchange="marcarRankingPersonalizado()" aria-label="Início do ranking">
+              <input type="date" class="form-input" id="rankingFim" style="width:126px;padding:5px 8px" onchange="marcarRankingPersonalizado()" aria-label="Fim do ranking">
+            </div>
           </div>
-          <div class="urgency-list" id="urgencyList"></div>
-        </div>
-        <div class="card">
-          <div class="card-header"><span class="card-title"><i class="fas fa-trophy"
-                style="color:var(--amber);margin-right:6px"></i>Ranking Calculistas</span></div>
+          <div class="text-xs text-muted" id="rankingPeriodoLabel" style="padding:0 14px 4px">Padrão: mês atual · total histórico sempre exibido.</div>
           <div id="rankingList"></div>
           <div class="chart-container" style="height:150px;margin-top:8px"><canvas id="chartExecutor"></canvas></div>
         </div>
+      </div>
+      <div class="card mb20">
+        <div class="card-header">
+          <span class="card-title" id="dashboardCriticosTitulo"><i class="fas fa-fire"
+              style="color:var(--red-bright);margin-right:6px"></i>Cálculos Críticos</span>
+          <button class="btn btn-ghost btn-sm" id="dashboardCriticosBtn" onclick="abrirCriticosDashboard()">Ver todos</button>
+        </div>
+        <div class="urgency-list" id="urgencyList"></div>
       </div>
       <div class="card">
         <div class="card-header">
@@ -2540,9 +2567,14 @@
           <span>Relatórios Gerenciais</span>
         </div>
         <div class="sec-actions" style="align-items:center;flex-wrap:wrap;gap:8px">
+          <select class="form-select" id="relUnidade" style="width:170px;padding:6px 10px" onchange="renderRelatorios()" aria-label="Unidade dos indicadores do relatório">
+            <option value="calculos" selected>Cálculos (padrão)</option>
+            <option value="demandas">Demandas (opcional)</option>
+          </select>
           <select class="form-select" id="relPeriodoPreset" style="width:150px;padding:6px 10px" onchange="aplicarPresetRelatorio(this.value)">
             <option value="todo">Todo o período</option>
             <option value="mes_atual">Mês atual</option>
+            <option value="mes_anterior">Mês anterior</option>
             <option value="trimestre_atual">Trimestre atual</option>
             <option value="semestre_atual">Semestre atual</option>
             <option value="ano_atual">Ano atual</option>
@@ -2617,42 +2649,43 @@
       </div>
       <div class="grid-4 mb20" id="relatorioKpis"></div>
       <div class="card mb20">
-        <div class="card-header"><span class="card-title">Resumo de demandas e cálculos</span><span class="text-xs text-muted" id="relResumoSecoes"></span></div>
+        <div class="card-header"><span class="card-title">Resumo de cálculos e demandas</span><span class="text-xs text-muted" id="relResumoSecoes"></span></div>
         <div class="grid-2" style="padding:12px;gap:18px">
-          <div id="relDemandasResumo"></div>
           <div id="relCalculosResumo"></div>
+          <div id="relDemandasResumo"></div>
         </div>
       </div>
       <div class="grid-21 mb20">
         <div class="card">
-          <div class="card-header"><span class="card-title">Evolução SLA e Volume</span></div>
+          <div class="card-header"><span class="card-title" id="chartRelatorioTitle">Evolução dos cálculos</span></div>
           <div class="chart-container" style="height:240px"><canvas id="chartRelatorio"></canvas></div>
         </div>
         <div class="card">
-          <div class="card-header"><span class="card-title">Demandas por Tipo de Cálculo Principal</span></div>
+          <div class="card-header"><span class="card-title" id="chartTiposTitle">Cálculos por tipo (cadastrados no período)</span></div>
           <div class="chart-container" style="height:240px"><canvas id="chartTipos"></canvas></div>
         </div>
       </div>
       <div class="card">
-        <div class="card-header"><span class="card-title">Desempenho por responsável e co-responsável — Demandas</span></div>
+        <div class="card-header"><span class="card-title" id="relCalcTableTitle">Desempenho por calculista — Cálculos</span></div>
         <div class="table-wrap">
           <table>
-            <thead>
+            <thead id="relCalcTableHead">
               <tr>
                 <th>Calculista</th>
-                <th>Demandas ativas</th>
-                <th>Demandas concluídas (mês)</th>
-                <th>Total histórico (demandas)</th>
-                <th>SLA</th>
-                <th>Tempo Médio</th>
-                <th>Atrasos</th>
+                <th>Cálculos abertos</th>
+                <th>Em andamento/revisão</th>
+                <th>Atrasados</th>
+                <th>Concluídos no período</th>
+                <th>Concluídos no mês</th>
+                <th>Total histórico</th>
+                <th>Detalhe</th>
               </tr>
             </thead>
             <tbody id="relCalcTable"></tbody>
           </table>
         </div>
         <div class="text-xs text-muted" id="relCalcSemData" style="margin-top:6px"></div>
-        <div class="text-xs text-muted" style="margin-top:4px">Demandas com equipe aparecem para cada integrante ativo; subtotais não devem ser somados.</div>
+        <div class="text-xs text-muted" id="relCalcTableNote" style="margin-top:4px">Cada cálculo é contado uma única vez pelo crédito congelado do executor; subtotais por calculista não devem ser somados.</div>
       </div>
       <div class="card" style="margin-top:16px">
         <div class="card-header">
@@ -2686,9 +2719,9 @@
         </div>
         <div class="text-xs text-muted" style="margin-top:6px">Valores de impugnação são exibidos por item e por versão; o sistema não soma rubricas incompatíveis.</div>
       </div>
-      <div class="card" style="margin-top:16px">
+      <div class="card" style="margin-top:16px;display:none" id="prodDemandasCard" data-report-view="demandas">
         <div class="card-header">
-          <span class="card-title">Produção de Demandas por Calculista — Dia e Mês (legado)</span>
+          <span class="card-title">Produção de Demandas por Calculista — Dia e Mês (legado/opcional)</span>
           <label style="font-size:12px;color:var(--white-70);display:flex;align-items:center;gap:6px">
             <i class="fas fa-calendar-alt" style="color:var(--blue-light)"></i>Mês
             <input type="month" class="form-input" id="prodMes" style="width:150px;padding:6px 10px" onchange="setProdMes(this.value)">
@@ -9140,10 +9173,34 @@
       return period;
     }
 
-    function aplicarPresetDashboard(preset) {
+    function _dashboardUnidade() {
+      const select = document.getElementById('dashboardUnidade');
+      return select && select.value === 'demandas' ? 'demandas' : 'calculos';
+    }
+
+    function _rankingPeriodo() {
       const domain = window.DLSDomain;
-      const inicio = document.getElementById('dashboardPeriodoInicio');
-      const fim = document.getElementById('dashboardPeriodoFim');
+      const preset = (document.getElementById('rankingPeriodo') || {}).value || 'mes_atual';
+      const from = (document.getElementById('rankingInicio') || {}).value || '';
+      const to = (document.getElementById('rankingFim') || {}).value || '';
+      if (!domain) return { preset: 'mes_atual', from: '', to: '', label: 'Mês atual', error: '' };
+      const period = preset === 'personalizado'
+        ? domain.periodRange('personalizado', undefined, from, to, new Date())
+        : domain.periodRange(preset, undefined, undefined, undefined, new Date());
+      if (preset !== 'personalizado') {
+        const inicio = document.getElementById('rankingInicio');
+        const fim = document.getElementById('rankingFim');
+        if (inicio && period.from) inicio.value = period.from;
+        if (fim && period.to) fim.value = period.to;
+      }
+      return period;
+    }
+
+    function aplicarPresetRanking(preset) {
+      const domain = window.DLSDomain;
+      const inicio = document.getElementById('rankingInicio');
+      const fim = document.getElementById('rankingFim');
+      const sel = document.getElementById('rankingPeriodo');
       if (domain && inicio && fim) {
         if (preset === 'todo') {
           inicio.value = '';
@@ -9154,6 +9211,40 @@
           fim.value = period.to || '';
         }
       }
+      if (sel && sel.value !== preset) sel.value = preset;
+      renderDashboard();
+    }
+
+    function marcarRankingPersonalizado() {
+      const select = document.getElementById('rankingPeriodo');
+      if (select) select.value = 'personalizado';
+      renderDashboard();
+    }
+
+    function abrirCriticosDashboard() {
+      if (_dashboardUnidade() === 'calculos') {
+        abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos');
+        return;
+      }
+      showPage('prazos');
+    }
+
+    function aplicarPresetDashboard(preset) {
+      const domain = window.DLSDomain;
+      const inicio = document.getElementById('dashboardPeriodoInicio');
+      const fim = document.getElementById('dashboardPeriodoFim');
+      const sel = document.getElementById('dashboardPeriodo');
+      if (domain && inicio && fim) {
+        if (preset === 'todo') {
+          inicio.value = '';
+          fim.value = '';
+        } else if (preset !== 'personalizado') {
+          const period = domain.periodRange(preset, undefined, undefined, undefined, new Date());
+          inicio.value = period.from || '';
+          fim.value = period.to || '';
+        }
+      }
+      if (sel && sel.value !== preset) sel.value = preset;
       renderDashboard();
     }
 
@@ -9163,12 +9254,14 @@
       renderDashboard();
     }
 
-    function abrirRelatorioDashboard(status, modalidade, secao) {
+    function abrirRelatorioDashboard(status, modalidade, secao, unidade) {
       if (!AUTH.has(PAGE_ACCESS.relatorios)) {
         showToast('Você não tem acesso à área de relatórios.', true);
         return;
       }
       const period = _dashboardPeriodo();
+      const unidadeSel = document.getElementById('relUnidade');
+      if (unidadeSel) unidadeSel.value = unidade === 'demandas' ? 'demandas' : 'calculos';
       const preset = document.getElementById('relPeriodoPreset');
       const inicio = document.getElementById('relPeriodoInicio');
       const fim = document.getElementById('relPeriodoFim');
@@ -9193,13 +9286,24 @@
       const demandas = DB.getDemandas();
       const calcs = DB.getCalculistas();
       const domain = window.DLSDomain;
+      const unidade = _dashboardUnidade();
       const period = _dashboardPeriodo();
+      const rankingPeriod = _rankingPeriodo();
       const granularidade = (document.getElementById('dashboardGranularidade') || {}).value || 'mensal';
-      const analytics = domain
-        ? domain.buildDemandAnalytics(demandas, { period, calculos: DB.getAllCalculos(), granularity: granularidade })
-        : null;
-      const total = demandas.length;
       const hojeP = hojeLocal();
+      const allCalculos = DB.getAllCalculos();
+      const demandasById = {};
+      demandas.forEach(d => { demandasById[d.id] = d; });
+      const visibleIds = new Set(demandas.map(d => String(d.id)));
+      const calcVisible = allCalculos
+        .map(c => ({ ...c, demandaId: c.demandaId || c.demanda_id || (c.demanda && c.demanda.id) }))
+        .filter(c => visibleIds.has(String(c.demandaId || '')));
+      const analytics = domain
+        ? domain.buildDemandAnalytics(demandas, { period, calculos: calcVisible, granularity: granularidade })
+        : null;
+      const calcMetrics = analytics ? analytics.calculations : null;
+      const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
+      const total = demandas.length;
       const dataDe = d => (domain && domain.receivedDate ? domain.receivedDate(d) : String(d.dataRequisicao || d.criadoEm || '').slice(0, 10));
       const atrasadas = analytics ? analytics.overdueOpen : demandas.filter(d => {
         const prazo = domain && domain.dateOnly ? domain.dateOnly(d.prazo) : String(d.prazo || '').slice(0, 10);
@@ -9209,36 +9313,7 @@
       const abertas = analytics ? analytics.openCount : demandas.filter(d => !['entregue', 'cancelada'].includes(d.status)).length;
       const recebidasPeriodo = analytics ? analytics.receivedCount : demandas.filter(d => !period.from || dataDe(d) >= period.from).filter(d => !period.to || dataDe(d) <= period.to).length;
       const concluidasPeriodo = analytics ? analytics.concludedCount : 0;
-      const periodLabelEl = document.getElementById('dashboardPeriodoLabel');
-      if (periodLabelEl) {
-        periodLabelEl.textContent = `Demandas recebidas, concluídas e cálculos creditados · ${period.label}${period.error ? ` · ${period.error}` : ''}${analytics && analytics.receivedWithoutDate ? ` · ${analytics.receivedWithoutDate} sem data de recebimento não entram no período` : ''}`;
-      }
-      // Alert banner
-      const alertText = document.getElementById('alertText');
-      const clientes = DB.getClientes();
-      const domainDate = window.DLSDomain;
-      const em30P = domainDate && domainDate.isoAddDays ? domainDate.isoAddDays(hojeP, 30) : hojeP;
-      const fimContrato = c => (domainDate && domainDate.dateOnly ? domainDate.dateOnly(c.contratoFim) : String(c.contratoFim || '').slice(0, 10));
-      const contratosVencidos = clientes.filter(c => { const fim = fimContrato(c); return !!fim && fim < hojeP; });
-      const contratosVencendo = clientes.filter(c => { const fim = fimContrato(c); return !!fim && fim >= hojeP && fim <= em30P; });
-      const alertParts = [];
-      if (atrasadas.length > 0) alertParts.push(`${atrasadas.length} demanda(s) com prazo vencido`);
-      if (urgentes.length > 0) alertParts.push(`${urgentes.length} urgente(s)`);
-      if (contratosVencidos.length > 0) alertParts.push(`${contratosVencidos.length} contrato(s) vencido(s)`);
-      if (contratosVencendo.length > 0) alertParts.push(`${contratosVencendo.length} contrato(s) vencem em até 30 dias`);
-      if (alertParts.length > 0) {
-        document.getElementById('alertBanner').style.display = 'flex';
-        alertText.textContent = alertParts.join(' · ') + '.';
-      } else {
-        document.getElementById('alertBanner').style.display = 'none';
-      }
       const semDataConclusao = analytics ? analytics.legacyDeliveredWithoutDate : 0;
-      const calcMetrics = analytics ? analytics.calculations : null;
-      const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
-      const calcCriadosTxt = calcDisponivel && calcMetrics ? calcMetrics.createdPeriod : '—';
-      const calcPeriodoTxt = calcDisponivel && calcMetrics ? calcMetrics.concludedPeriod : '—';
-      const calcAbertosTxt = calcDisponivel && calcMetrics ? calcMetrics.openAssigned : '—';
-      const calcAtrasadosTxt = calcDisponivel && calcMetrics ? calcMetrics.overdue : '—';
       const impugnacoesTxt = analytics ? analytics.impugnacaoItensCount : 0;
       const sla = analytics ? analytics.sla : null;
       const slaTxt = sla === null || sla === undefined ? 'Sem dados' : `${sla}%`;
@@ -9248,22 +9323,123 @@
       const individualTxt = analytics ? analytics.individualReceived : 0;
       const coletivaTxt = analytics ? analytics.collectiveReceived : 0;
       const reclamantesTxt = analytics ? analytics.claimantsDistinct : 0;
-      document.getElementById('kpiCards').innerHTML = `
-    <div class="metric-card info" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '')"><div class="metric-top"><span class="metric-label">Recebidas no Período</span><div class="card-icon blue"><i class="fas fa-inbox"></i></div></div><div class="metric-num">${recebidasPeriodo}</div><div class="metric-delta"><span class="text-muted">${total} demanda(s) no histórico · ${dlsEsc(period.label)}</span></div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', 'individual')"><div class="metric-top"><span class="metric-label">Demandas Individuais</span><div class="card-icon blue"><i class="fas fa-user"></i></div></div><div class="metric-num" style="font-size:22px">${individualTxt}</div><div class="text-xs text-muted mt4">Recebidas no período · unidade demanda</div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', 'coletiva')"><div class="metric-top"><span class="metric-label">Demandas Coletivas</span><div class="card-icon blue"><i class="fas fa-users"></i></div></div><div class="metric-num" style="font-size:22px">${coletivaTxt}</div><div class="text-xs text-muted mt4">Uma demanda por processo, mesmo com vários reclamantes</div></div>
-    <div class="metric-card success" style="cursor:pointer" onclick="abrirRelatorioDashboard('entregue', '')"><div class="metric-top"><span class="metric-label">Concluídas no Período</span><div class="card-icon green"><i class="fas fa-flag-checkered"></i></div></div><div class="metric-num" style="color:var(--success-light)">${concluidasPeriodo}</div><div class="metric-delta ${semDataConclusao ? 'down' : 'up'}"><i class="fas fa-circle-info"></i> ${semDataConclusao ? `${semDataConclusao} entrega(s) legada(s) sem data` : 'Data persistida de conclusão'}</div></div>`;
-      document.getElementById('kpiCards2').innerHTML = `
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '', 'relReclamantesTable')" title="Abrir reclamantes no relatório"><span class="metric-label mb8" style="display:block">Reclamantes Vinculados</span><div class="metric-num" style="font-size:22px">${reclamantesTxt}</div><div class="text-xs text-muted mt4">Registros distintos nas demandas recebidas</div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '', 'relCalcTable')" title="Abrir cálculos no relatório"><span class="metric-label mb8" style="display:block">Cálculos Cadastrados no Período</span><div class="metric-num" style="font-size:22px;color:var(--blue-light)">${calcCriadosTxt}</div><div class="text-xs text-muted mt4">Data de cadastro do cálculo · não é demanda</div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '', 'relCalcTable')" title="Abrir cálculos no relatório"><span class="metric-label mb8" style="display:block">Cálculos Concluídos no Período</span><div class="metric-num" style="font-size:22px;color:var(--success-light)">${calcPeriodoTxt}</div><div class="text-xs text-muted mt4">Crédito congelado · cada cálculo conta uma vez</div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '')"><span class="metric-label mb8" style="display:block">Itens de Impugnação</span><div class="metric-num" style="font-size:22px;color:var(--amber)">${impugnacoesTxt}</div><div class="text-xs text-muted">Comparações da conclusão vigente no período</div></div>
-    <div class="metric-card"><span class="metric-label mb8" style="display:block">SLA de Demandas</span><div class="metric-num" style="font-size:22px;color:var(--blue-light)" title="Critério: concluídas no prazo / (concluídas no período + demandas ativas vencidas)">${slaTxt}</div><div class="text-xs text-muted">${slaDetalhe}</div></div>`;
-      document.getElementById('kpiCardsCurrent').innerHTML = `
-    <div class="metric-card warning" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '', 'relDemandasResumo')" title="Abrir demandas no relatório"><span class="metric-label mb8" style="display:block">Demandas Abertas Agora</span><div class="metric-num" style="font-size:22px">${abertas}</div><div class="text-xs text-muted mt4">${total ? Math.round(abertas / total * 100) : 0}% do histórico visível</div></div>
-    <div class="metric-card danger" style="cursor:pointer" onclick="abrirRelatorioDashboard('atrasada', '', 'relDemandasResumo')" title="Abrir demandas atrasadas no relatório"><span class="metric-label mb8" style="display:block">Demandas Atrasadas Agora</span><div class="metric-num" style="font-size:22px;color:var(--red-bright)">${atrasadas.length}</div><div class="text-xs text-muted mt4">Prazo atual vencido e status não terminal</div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '', 'relCalcTable')" title="Abrir cálculos no relatório"><span class="metric-label mb8" style="display:block">Cálculos Abertos Agora</span><div class="metric-num" style="font-size:22px;color:var(--blue-light)">${calcAbertosTxt}</div><div class="text-xs text-muted mt4">Atribuídos ao executor atual</div></div>
-    <div class="metric-card" style="cursor:pointer" onclick="abrirRelatorioDashboard('', '', 'relCalcTable')" title="Abrir cálculos no relatório"><span class="metric-label mb8" style="display:block">Cálculos Atrasados Agora</span><div class="metric-num" style="font-size:22px;color:var(--red-bright)">${calcAtrasadosTxt}</div><div class="text-xs text-muted mt4">Prazo efetivo do cálculo vencido</div></div>`;
+      const entreguesHistorico = demandas.filter(d => d.status === 'entregue').length;
+      const calcCriadosTxt = calcDisponivel && calcMetrics ? calcMetrics.createdPeriod : '—';
+      const calcConcluidosTxt = calcDisponivel && calcMetrics ? calcMetrics.concludedPeriod : '—';
+      const calcAbertosTxt = calcDisponivel && calcMetrics ? calcMetrics.openAssigned : '—';
+      const calcEmAndamentoTxt = calcDisponivel && calcMetrics ? calcMetrics.inProgress : '—';
+      const calcAtrasadosTxt = calcDisponivel && calcMetrics ? calcMetrics.overdue : '—';
+      const calcTotalTxt = calcDisponivel && calcMetrics ? calcMetrics.totalHistory : '—';
+      const calcCalendarTxt = calcDisponivel && calcMetrics ? calcMetrics.calendarTotal : '—';
+      const calcSemDataTxt = calcDisponivel && calcMetrics ? calcMetrics.historyWithoutDate : '—';
+      const calcHojeTxt = calcDisponivel && calcMetrics ? calcMetrics.concludedToday : '—';
+      const calcMesTxt = calcDisponivel && calcMetrics ? calcMetrics.concludedMonth : '—';
+      const calcIndividuaisTxt = calcDisponivel && calcMetrics ? (calcMetrics.modalityCounts.individual || 0) : '—';
+      const calcColetivosTxt = calcDisponivel && calcMetrics ? (calcMetrics.modalityCounts.coletiva || 0) : '—';
+      const calcCanceladosTxt = calcDisponivel && calcMetrics ? (calcMetrics.statusCounts.cancelada || 0) : '—';
+      const periodLabelEl = document.getElementById('dashboardPeriodoLabel');
+      if (periodLabelEl) {
+        periodLabelEl.textContent = unidade === 'calculos'
+          ? `Cálculos cadastrados, concluídos e posição atual · ${period.label}${period.error ? ` · ${period.error}` : ''}${calcMetrics && calcMetrics.historyWithoutDate ? ` · ${calcMetrics.historyWithoutDate} crédito(s) sem data não entram no período` : ''}`
+          : `Demandas recebidas, concluídas e cálculos creditados · ${period.label}${period.error ? ` · ${period.error}` : ''}${analytics && analytics.receivedWithoutDate ? ` · ${analytics.receivedWithoutDate} sem data de recebimento não entram no período` : ''}`;
+      }
+      // Cabeçalhos dos blocos e visibilidade dos gráficos seguem a unidade
+      // escolhida. O padrão é cálculo; demandas permanecem como visão opcional.
+      const blocoATitulo = document.getElementById('dashboardBlocoATitulo');
+      const blocoBTitulo = document.getElementById('dashboardBlocoBTitulo');
+      const blocoCTitulo = document.getElementById('dashboardBlocoCTitulo');
+      const blocoDTitulo = document.getElementById('dashboardBlocoDTitulo');
+      if (blocoATitulo) blocoATitulo.textContent = unidade === 'calculos' ? 'Bloco A — Cálculos no período' : 'Bloco A — Demandas no período';
+      if (blocoBTitulo) blocoBTitulo.textContent = unidade === 'calculos' ? 'Bloco B — Posição atual dos cálculos' : 'Bloco B — Indicadores operacionais';
+      if (blocoCTitulo) blocoCTitulo.textContent = unidade === 'calculos' ? 'Bloco C — Detalhamento dos cálculos' : 'Bloco C — Posição atual das demandas';
+      if (blocoDTitulo) blocoDTitulo.textContent = unidade === 'calculos' ? 'Bloco D — Ranking de cálculos' : 'Bloco D — Ranking e conclusões';
+      document.querySelectorAll('#page-dashboard [data-dashboard-view]').forEach(el => {
+        el.style.display = el.getAttribute('data-dashboard-view') === unidade ? '' : 'none';
+      });
+      const bottomGrid = document.getElementById('dashboardBottomGrid');
+      if (bottomGrid) bottomGrid.style.gridTemplateColumns = unidade === 'calculos' ? '1fr' : '';
+      const criticosTitulo = document.getElementById('dashboardCriticosTitulo');
+      if (criticosTitulo) {
+        criticosTitulo.innerHTML = unidade === 'calculos'
+          ? '<i class="fas fa-fire" style="color:var(--red-bright);margin-right:6px"></i>Cálculos Críticos'
+          : '<i class="fas fa-fire" style="color:var(--red-bright);margin-right:6px"></i>Demandas Críticas';
+      }
+      const criticosBtn = document.getElementById('dashboardCriticosBtn');
+      if (criticosBtn) criticosBtn.textContent = unidade === 'calculos' ? 'Ver cálculos' : 'Ver prazos';
+      // Alert banner
+      const alertText = document.getElementById('alertText');
+      const alertActionBtn = document.getElementById('alertActionBtn');
+      if (alertActionBtn) alertActionBtn.textContent = unidade === 'calculos' ? 'Ver cálculos' : 'Ver prazos';
+      const clientes = DB.getClientes();
+      const domainDate = window.DLSDomain;
+      const em30P = domainDate && domainDate.isoAddDays ? domainDate.isoAddDays(hojeP, 30) : hojeP;
+      const fimContrato = c => (domainDate && domainDate.dateOnly ? domainDate.dateOnly(c.contratoFim) : String(c.contratoFim || '').slice(0, 10));
+      const contratosVencidos = clientes.filter(c => { const fim = fimContrato(c); return !!fim && fim < hojeP; });
+      const contratosVencendo = clientes.filter(c => { const fim = fimContrato(c); return !!fim && fim >= hojeP && fim <= em30P; });
+      const alertParts = [];
+      if (unidade === 'calculos') {
+        if (calcMetrics && calcMetrics.overdue > 0) alertParts.push(`${calcMetrics.overdue} cálculo(s) com prazo vencido`);
+      } else {
+        if (atrasadas.length > 0) alertParts.push(`${atrasadas.length} demanda(s) com prazo vencido`);
+        if (urgentes.length > 0) alertParts.push(`${urgentes.length} urgente(s)`);
+      }
+      if (contratosVencidos.length > 0) alertParts.push(`${contratosVencidos.length} contrato(s) vencido(s)`);
+      if (contratosVencendo.length > 0) alertParts.push(`${contratosVencendo.length} contrato(s) vencem em até 30 dias`);
+      if (alertParts.length > 0) {
+        document.getElementById('alertBanner').style.display = 'flex';
+        alertText.textContent = alertParts.join(' · ') + '.';
+      } else {
+        document.getElementById('alertBanner').style.display = 'none';
+      }
+      const kpi = ({ label, value, footer, icon, iconCls, valueStyle, onclick, extraCls, title }) => {
+        const attrs = [];
+        if (onclick) attrs.push(`style="cursor:pointer" onclick="${onclick}"`);
+        if (title) attrs.push(`title="${dlsEsc(title)}"`);
+        return `<div class="metric-card ${extraCls || ''}" ${attrs.join(' ')}>
+          <div class="metric-top"><span class="metric-label">${dlsEsc(label)}</span>${icon ? `<div class="card-icon ${iconCls || 'blue'}"><i class="fas ${icon}"></i></div>` : ''}</div>
+          <div class="metric-num"${valueStyle ? ` style="${valueStyle}"` : ''}>${value}</div>
+          <div class="text-xs text-muted mt4">${footer || ''}</div>
+        </div>`;
+      };
+      const calcKpiA = [
+        kpi({ label: 'Cálculos cadastrados no período', value: calcCriadosTxt, footer: `${calcCalendarTxt} cadastrado(s) no total · ${dlsEsc(period.label)}`, icon: 'fa-inbox', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos concluídos no período', value: calcConcluidosTxt, footer: 'Crédito congelado · cada cálculo conta uma vez', icon: 'fa-flag-checkered', iconCls: 'green', valueStyle: 'color:var(--success-light)', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos concluídos no mês atual', value: calcMesTxt, footer: 'Mês corrente, independente do período', icon: 'fa-calendar-check', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Total histórico de cálculos concluídos', value: calcTotalTxt, footer: `${calcSemDataTxt} sem data de conclusão`, icon: 'fa-layer-group', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" })
+      ].join('');
+      const calcKpiB = [
+        kpi({ label: 'Cálculos abertos agora', value: calcAbertosTxt, footer: 'Atribuídos aos executores atuais', icon: 'fa-folder-open', iconCls: 'blue', valueStyle: 'color:var(--blue-light)', extraCls: 'warning', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos em andamento/revisão', value: calcEmAndamentoTxt, footer: 'Status atual', icon: 'fa-spinner', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos atrasados agora', value: calcAtrasadosTxt, footer: 'Prazo efetivo vencido', icon: 'fa-clock', iconCls: 'red', valueStyle: 'color:var(--red-bright)', extraCls: 'danger', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos concluídos hoje', value: calcHojeTxt, footer: 'Conclusões de hoje no fuso de Brasília', icon: 'fa-check', iconCls: 'green', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" })
+      ].join('');
+      const calcKpiC = [
+        kpi({ label: 'Cálculos individuais no período', value: calcIndividuaisTxt, footer: 'Cálculos em demandas individuais', icon: 'fa-user', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', 'individual', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos coletivos no período', value: calcColetivosTxt, footer: 'Cálculos em demandas coletivas', icon: 'fa-users', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', 'coletiva', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Cálculos cancelados agora', value: calcCanceladosTxt, footer: 'Status atual', icon: 'fa-ban', iconCls: 'red', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" }),
+        kpi({ label: 'Total de cálculos cadastrados', value: calcCalendarTxt, footer: `${calcTotalTxt} concluído(s) com crédito · ${calcSemDataTxt} sem data`, icon: 'fa-database', iconCls: 'green', onclick: "abrirRelatorioDashboard('', '', 'relCalcTable', 'calculos')" })
+      ].join('');
+      const demandaKpiA = [
+        kpi({ label: 'Recebidas no período', value: recebidasPeriodo, footer: `${total} demanda(s) no histórico · ${dlsEsc(period.label)}`, icon: 'fa-inbox', iconCls: 'blue', extraCls: 'info', onclick: "abrirRelatorioDashboard('', '', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Demandas individuais', value: individualTxt, footer: 'Recebidas no período · unidade demanda', icon: 'fa-user', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', 'individual', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Demandas coletivas', value: coletivaTxt, footer: 'Uma demanda por processo, mesmo com vários reclamantes', icon: 'fa-users', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', 'coletiva', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Concluídas no período', value: concluidasPeriodo, footer: semDataConclusao ? `${semDataConclusao} entrega(s) legada(s) sem data` : 'Data persistida de conclusão', icon: 'fa-flag-checkered', iconCls: 'green', valueStyle: 'color:var(--success-light)', extraCls: 'success', onclick: "abrirRelatorioDashboard('entregue', '', 'relDemandasResumo', 'demandas')" })
+      ].join('');
+      const demandaKpiB = [
+        kpi({ label: 'Reclamantes vinculados', value: reclamantesTxt, footer: 'Registros distintos nas demandas recebidas', icon: 'fa-users', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', '', 'relReclamantesTable', 'demandas')" }),
+        kpi({ label: 'Demandas abertas agora', value: abertas, footer: `${total ? Math.round(abertas / total * 100) : 0}% do histórico visível`, icon: 'fa-folder-open', iconCls: 'blue', extraCls: 'warning', onclick: "abrirRelatorioDashboard('', '', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Demandas atrasadas agora', value: atrasadas.length, footer: 'Prazo atual vencido e status não terminal', icon: 'fa-clock', iconCls: 'red', valueStyle: 'color:var(--red-bright)', extraCls: 'danger', onclick: "abrirRelatorioDashboard('atrasada', '', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'SLA de demandas', value: slaTxt, footer: slaDetalhe, icon: 'fa-gauge-high', iconCls: 'blue', title: 'Critério: concluídas no prazo / (concluídas no período + demandas ativas vencidas)' })
+      ].join('');
+      const demandaKpiC = [
+        kpi({ label: 'Demandas no histórico', value: total, footer: `${entreguesHistorico} entregue(s) no histórico`, icon: 'fa-layer-group', iconCls: 'blue', onclick: "abrirRelatorioDashboard('', '', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Demandas entregues no histórico', value: entreguesHistorico, footer: 'Status terminal persistido', icon: 'fa-check', iconCls: 'green', onclick: "abrirRelatorioDashboard('entregue', '', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Demandas urgentes agora', value: urgentes.length, footer: 'Prioridade urgente e status não terminal', icon: 'fa-exclamation-triangle', iconCls: 'red', valueStyle: 'color:var(--red-bright)', onclick: "abrirRelatorioDashboard('', '', 'relDemandasResumo', 'demandas')" }),
+        kpi({ label: 'Itens de impugnação', value: impugnacoesTxt, footer: 'Comparações da conclusão vigente no período', icon: 'fa-scale-balanced', iconCls: 'blue', valueStyle: 'color:var(--amber)', onclick: "abrirRelatorioDashboard('', '', 'relImpugnacaoTable', 'demandas')" })
+      ].join('');
+      document.getElementById('kpiCards').innerHTML = unidade === 'calculos' ? calcKpiA : demandaKpiA;
+      document.getElementById('kpiCards2').innerHTML = unidade === 'calculos' ? calcKpiB : demandaKpiB;
+      document.getElementById('kpiCardsCurrent').innerHTML = unidade === 'calculos' ? calcKpiC : demandaKpiC;
       const conclusaoResumo = document.getElementById('dashboardConclusaoResumo');
       if (conclusaoResumo) {
         const entradas = analytics ? Object.entries(analytics.conclusionTypeCounts) : [];
@@ -9279,51 +9455,111 @@
       const calcModResumo = document.getElementById('dashboardCalcModResumo');
       if (calcModResumo) {
         const mod = analytics ? analytics.calculations.modalityCounts : null;
-        calcModResumo.textContent = mod
-          ? `Cadastrados no período: ${mod.individual || 0} em demandas individuais · ${mod.coletiva || 0} em coletivas.`
-          : 'Sem dados de cálculos.';
+        calcModResumo.textContent = !calcDisponivel
+          ? 'Cálculos indisponíveis: migração v5 não aplicada ou falha ao carregar os dados relacionados.'
+          : (mod
+            ? `Cadastrados no período: ${mod.individual || 0} em demandas individuais · ${mod.coletiva || 0} em coletivas.`
+            : 'Sem dados de cálculos.');
       }
-      // Urgency list
+      // Lista crítica: em cálculos, usa o prazo efetivo do cálculo; em
+      // demandas, mantém a lista operacional original.
       const urgList = document.getElementById('urgencyList');
-      const criticas = [...atrasadas, ...urgentes.filter(d => !atrasadas.find(a => a.id === d.id))].slice(0, 5);
-      if (!criticas.length) { urgList.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success-light)"></i><p>Nenhuma demanda crítica no momento.</p></div>'; } else {
-        urgList.innerHTML = criticas.map(d => {
-          const atrasada = atrasadas.find(a => a.id === d.id);
-          const cls = atrasada ? 'critical' : 'warning';
-          return `<div class="urgency-item ${cls}" onclick="openDetalhe('${d.id}')">
-        <div>${prazoLabel(d.prazo)}</div>
-        <div class="urgency-info"><div class="urgency-title">${d.numero} — ${d.tipo}</div><div class="urgency-meta">${clienteNome(d.clienteId)} · ${calcNome(d.responsavelId) || 'Sem responsável'}</div></div>
-        ${statusBadge(d.status)}
-      </div>`;
-        }).join('');
+      if (unidade === 'calculos') {
+        const criticosCalc = calcDisponivel && domain
+          ? calcVisible
+            .filter(c => c.ativo !== false && domain.calculationIsOverdue(c, demandasById[c.demandaId], new Date()))
+            .sort((a, b) => String(domain.effectiveDeadline(a, demandasById[a.demandaId]) || '9999-12-31')
+              .localeCompare(String(domain.effectiveDeadline(b, demandasById[b.demandaId]) || '9999-12-31')))
+            .slice(0, 5)
+          : [];
+        urgList.innerHTML = criticosCalc.length
+          ? criticosCalc.map(c => {
+            const d = demandasById[c.demandaId] || {};
+            const status = domain.normalizeCalcStatus(c.status);
+            return `<div class="urgency-item critical" onclick="openDetalhe(${dlsJsArg(d.id || c.demandaId)})">
+              <div>${prazoLabel(domain.effectiveDeadline(c, d))}</div>
+              <div class="urgency-info"><div class="urgency-title">${dlsEsc(d.numero || c.demandaId || '—')} — ${dlsEsc(c.tipo || 'Cálculo')}</div><div class="urgency-meta">${dlsEsc(clienteNome(d.clienteId))} · ${dlsEsc(calcNome(c.calculistaExecutorId) || 'Sem responsável')} · ${dlsEsc(domain.statusLabel(status))}</div></div>
+              <span class="tag">${dlsEsc(domain.statusLabel(status))}</span>
+            </div>`;
+          }).join('')
+          : '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success-light)"></i><p>Nenhum cálculo crítico no momento.</p></div>';
+      } else {
+        const criticas = [...atrasadas, ...urgentes.filter(d => !atrasadas.find(a => a.id === d.id))].slice(0, 5);
+        if (!criticas.length) {
+          urgList.innerHTML = '<div class="empty-state"><i class="fas fa-check-circle" style="color:var(--success-light)"></i><p>Nenhuma demanda crítica no momento.</p></div>';
+        } else {
+          urgList.innerHTML = criticas.map(d => {
+            const atrasada = atrasadas.find(a => a.id === d.id);
+            const cls = atrasada ? 'critical' : 'warning';
+            return `<div class="urgency-item ${cls}" onclick="openDetalhe('${d.id}')">
+              <div>${prazoLabel(d.prazo)}</div>
+              <div class="urgency-info"><div class="urgency-title">${d.numero} — ${d.tipo}</div><div class="urgency-meta">${clienteNome(d.clienteId)} · ${calcNome(d.responsavelId) || 'Sem responsável'}</div></div>
+              ${statusBadge(d.status)}
+            </div>`;
+          }).join('');
+        }
       }
-      // Ranking — demandas entregues é o indicador legado; cálculos são
-      // exibidos separadamente e respeitam o período selecionado.
-      const ranking = [...calcs].sort((a, b) => (b.concluidas || 0) - (a.concluidas || 0));
+      // Ranking de cálculos: a contagem reinicia no período escolhido (mês
+      // atual por padrão) e o total histórico permanece visível na linha.
       const medals = ['🥇', '🥈', '🥉'];
       const erroCalculosRanking = DB.hasColetivas() && !!DB._coletivasLoadError;
-      const calcRanking = new Map(calcs.map(c => {
-        if (!window.DLSDomain || erroCalculosRanking || !DB.hasColetivas()) return [c.id, null];
-        try {
-          return [c.id, DB.getCalculosMetricas({ calculistaId: c.id, from: period.from, to: period.to })];
-        } catch (err) {
-          return [c.id, null];
+      const rankingRows = calcs.map(c => {
+        let m = null;
+        if (domain && calcDisponivel && !rankingPeriod.error) {
+          try {
+            m = domain.calculationMetricsFor(calcVisible, {
+              calculistaId: c.id,
+              today: hojeP,
+              from: rankingPeriod.from,
+              to: rankingPeriod.to,
+              now: new Date(),
+              demandasById
+            });
+          } catch (err) {
+            m = null;
+          }
         }
-      }));
-      document.getElementById('rankingList').innerHTML = ranking.map((c, i) => {
-        const cm = calcRanking.get(c.id);
-        const calcTxt = cm ? `${cm.concludedPeriod} no período${cm.historyWithoutDate ? ' · ' + cm.historyWithoutDate + ' sem data*' : ''}` : (erroCalculosRanking ? 'cálculos indisponíveis' : '—');
-        return `
+        return { c, m };
+      }).sort((a, b) => {
+        const ap = a.m ? a.m.concludedPeriod : 0;
+        const bp = b.m ? b.m.concludedPeriod : 0;
+        if (bp !== ap) return bp - ap;
+        const at = a.m ? a.m.totalHistory : 0;
+        const bt = b.m ? b.m.totalHistory : 0;
+        if (bt !== at) return bt - at;
+        return String(a.c.nome || '').localeCompare(String(b.c.nome || ''), 'pt-BR');
+      });
+      const rankingPeriodoLabel = document.getElementById('rankingPeriodoLabel');
+      if (rankingPeriodoLabel) {
+        rankingPeriodoLabel.textContent = rankingPeriod.error
+          ? `Período inválido: ${rankingPeriod.error}`
+          : `Ranking por cálculos concluídos · ${rankingPeriod.label} · total histórico sempre exibido.`;
+      }
+      const rankingListEl = document.getElementById('rankingList');
+      rankingListEl.innerHTML = rankingPeriod.error
+        ? `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>${dlsEsc(rankingPeriod.error)}</p></div>`
+        : rankingRows.length
+        ? rankingRows.map(({ c, m }, i) => {
+          const score = m ? m.concludedPeriod : null;
+          const totalHist = m ? m.totalHistory : 0;
+          const open = m ? m.assignedOpen : 0;
+          const semData = m ? m.historyWithoutDate : 0;
+          const medal = score > 0 ? (medals[i] || i + 1) : (i + 1);
+          const meta = m
+            ? `Total histórico: ${totalHist} cálculo(s) · Em aberto: ${open}${semData ? ` · ${semData} sem data*` : ''}`
+            : (erroCalculosRanking ? 'cálculos indisponíveis' : '—');
+          return `
     <div class="rank-item" style="cursor:pointer" onclick="abrirProducaoCalculista(${dlsJsArg(c.id)})" title="Abrir produção de cálculos deste calculista">
-      <div class="rank-num ${i === 0 ? 'gold' : ''}">${medals[i] || i + 1}</div>
+      <div class="rank-num ${i === 0 && score > 0 ? 'gold' : ''}">${medal}</div>
       <div class="avatar ${avatarClass(calcs.indexOf(c))}" style="width:30px;height:30px;font-size:11px">${dlsEsc(initials(c.nome))}</div>
-      <div class="rank-info"><div class="rank-name">${dlsEsc(String(c.nome || '').split(' ').slice(0, 2).join(' '))}</div><div class="rank-meta">${c.concluidas || 0} demandas concluídas (legado) · ${dlsEsc(calcTxt)} · SLA ${(c.sla === null || c.sla === undefined) ? '—' : Number(c.sla) + '%'}</div></div>
-      <div class="rank-score" title="Demandas concluídas (indicador legado)">${c.concluidas || 0}</div>
+      <div class="rank-info"><div class="rank-name">${dlsEsc(String(c.nome || '').split(' ').slice(0, 2).join(' '))}</div><div class="rank-meta">${dlsEsc(meta)}</div></div>
+      <div class="rank-score" title="${m ? 'Cálculos concluídos no período do ranking' : 'Cálculos indisponíveis'}">${m ? score : '—'}</div>
     </div>`;
-      }).join('');
+        }).join('')
+        : '<div class="empty-state"><i class="fas fa-users"></i><p>Nenhum calculista cadastrado.</p></div>';
       // Recent demands: usa a data de recebimento persistida e não mistura
       // com a data de conclusão.
-      const recent = [...(domain ? analytics.received : demandas)]
+      const recent = [...(analytics ? analytics.received : demandas)]
         .sort((a, b) => {
           const da = domain ? domain.demandReceivedDate(a) : (a.dataRequisicao || a.criadoEm || '');
           const db = domain ? domain.demandReceivedDate(b) : (b.dataRequisicao || b.criadoEm || '');
@@ -9336,15 +9572,20 @@
         const av = c ? `<div class="flex-center gap8"><div class="avatar ${avatarClass(avIdx)}" style="width:26px;height:26px;font-size:10px">${initials(c.nome)}</div>${c.nome.split(' ')[0]}</div>` : '<span class="text-muted">—</span>';
         return `<tr><td><strong>${d.numero}</strong><br><span class="text-xs text-muted">${d.processo || '—'}</span></td><td>${clienteNome(d.clienteId)}</td><td>${dlsEsc(domain ? domain.normalizeCalcType(d.tipo) : d.tipo)}</td><td>${av}</td><td>${prazoLabel(d.prazo)}</td><td>${prioBadge(d.prioridade)}</td><td>${statusBadge(d.status)}</td><td><button class="btn btn-ghost btn-sm" onclick="openDetalhe('${d.id}')">Abrir</button></td></tr>`;
       }).join('') || '<tr><td colspan="8"><div class="empty-state"><i class="fas fa-inbox"></i><p>Nenhuma demanda recebida neste período.</p></div></td></tr>';
-      // Charts — todos os indicadores usam a mesma agregação.
-      buildChartVolume(analytics);
-      buildChartStatus(analytics);
-      buildChartCalcVolume(analytics);
-      buildChartCalcTipos(analytics);
-      buildChartCalcStatus(analytics);
-      buildChartConclusao(analytics);
-      buildChartModalidade(analytics);
-      buildChartExecutor(analytics);
+      // Charts — o mesmo recorte de período/visão alimenta os gráficos.
+      buildChartVolume(analytics, unidade);
+      buildChartStatus(analytics, unidade);
+      if (unidade === 'calculos') {
+        buildChartCalcTipos(analytics);
+        buildChartCalcModalidade(analytics);
+        buildChartCalcStatus(analytics);
+      } else {
+        buildChartDemandaTipos(analytics);
+        buildChartModalidade(analytics);
+        buildChartDemandaStatus(analytics);
+        buildChartConclusao(analytics);
+      }
+      buildChartExecutor(analytics, rankingRows);
     }
 
     // ============================================================
@@ -9555,6 +9796,11 @@
     // ============================================================
     //  RELATÓRIOS
     // ============================================================
+    function _relatorioUnidade() {
+      const select = document.getElementById('relUnidade');
+      return select && select.value === 'demandas' ? 'demandas' : 'calculos';
+    }
+
     function _relatorioPeriodo() {
       const domain = window.DLSDomain;
       const preset = (document.getElementById('relPeriodoPreset') || {}).value || 'todo';
@@ -9597,8 +9843,10 @@
     }
 
     function limparFiltrosRelatorio() {
-      // "Limpar filtros" volta ao padrão definido (mês atual), não a um
-      // período arbitrário de "todo o histórico".
+      // "Limpar filtros" volta ao padrão definido (mês atual e indicadores
+      // por cálculo), não a um período arbitrário de "todo o histórico".
+      const unidade = document.getElementById('relUnidade');
+      if (unidade) unidade.value = 'calculos';
       const preset = document.getElementById('relPeriodoPreset');
       if (preset) preset.value = 'mes_atual';
       const period = window.DLSDomain
@@ -9654,6 +9902,8 @@
       const base = AUTH.isAdmin() ? DB.getAllDemandas() : DB.getDemandas();
       const calcs = DB.get(DB.KEY_CALCULISTAS);
       const period = _relatorioPeriodo();
+      const unidade = _relatorioUnidade();
+      const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
       _relatorioPreencherFiltros(base, calcs, DB.get(DB.KEY_CLIENTES));
       const status = (document.getElementById('relFiltroStatus') || {}).value || '';
       const tipo = (document.getElementById('relFiltroTipo') || {}).value || '';
@@ -9675,6 +9925,12 @@
         conclusionType ? `Conclusão: ${conclusionType === 'sem_classificacao' ? 'Sem classificação (legado)' : domain.conclusionLabel(conclusionType)}` : '',
         search ? `Busca: ${search}` : ''
       ].filter(Boolean).join(' · ') || 'Nenhum filtro adicional';
+      const baseIds = new Set(base.map(d => String(d.id)));
+      const calculosBase = DB.getAllCalculos()
+        .map(c => ({ ...c, demandaId: c.demandaId || c.demanda_id || (c.demanda && c.demanda.id) }))
+        .filter(c => baseIds.has(String(c.demandaId || '')));
+      const demandasByIdRel = {};
+      base.forEach(d => { demandasByIdRel[d.id] = d; });
       const analytics = domain.buildDemandAnalytics(base, {
         period,
         status,
@@ -9686,12 +9942,17 @@
         calcStatus,
         conclusionType,
         search,
-        calculos: DB.getAllCalculos()
+        calculos: calculosBase
       });
       const resumo = document.getElementById('relFiltroResumo');
       if (resumo) {
         const filtrosAtivos = [status, tipo, clienteId, modalidade, responsavelId, calcExecutorId, calcStatus, conclusionType, search].filter(Boolean).length;
-        resumo.textContent = `${analytics.totalSelected} demanda(s) após filtros · ${period.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`;
+        const calcTxt = !calcDisponivel
+          ? 'Cálculos indisponíveis (migração v5 não aplicada ou falha de carga)'
+          : `${analytics.calculations.createdPeriod} cálculo(s) cadastrado(s) · ${analytics.calculations.concludedPeriod} concluído(s)`;
+        resumo.textContent = unidade === 'calculos'
+          ? `${calcTxt} após filtros · ${period.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`
+          : `${analytics.totalSelected} demanda(s) após filtros · ${period.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`;
       }
       if (period.error) {
         document.getElementById('relatorioKpis').innerHTML = `<div class="metric-card danger" style="grid-column:1/-1"><span class="metric-label">Período inválido</span><div class="text-sm text-muted mt4">${dlsEsc(period.error)}</div></div>`;
@@ -9699,47 +9960,105 @@
         const idsVazios = ['relReclamantesTable', 'relConclusoesTable', 'relImpugnacaoTable', 'relDemandasResumo', 'relCalculosResumo'];
         idsVazios.forEach(id => { const el = document.getElementById(id); if (el) el.innerHTML = ''; });
         ['relReclamantesResumo', 'relConclusoesResumo', 'relResumoSecoes'].forEach(id => { const el = document.getElementById(id); if (el) el.textContent = ''; });
-        buildChartRelatorio(analytics);
-        buildChartTipos(analytics);
+        const prodDemandasCardErro = document.getElementById('prodDemandasCard');
+        if (prodDemandasCardErro) prodDemandasCardErro.style.display = unidade === 'demandas' ? '' : 'none';
+        buildChartRelatorio(analytics, unidade);
+        buildChartTipos(analytics, unidade);
         return;
       }
-      const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
       const calcPeriodo = calcDisponivel ? analytics.calculations.concludedPeriod : '—';
       const calcCriados = calcDisponivel ? analytics.calculations.createdPeriod : '—';
+      const calcAbertos = calcDisponivel ? analytics.calculations.openAssigned : '—';
+      const calcAtrasados = calcDisponivel ? analytics.calculations.overdue : '—';
+      const calcEmAndamento = calcDisponivel ? analytics.calculations.inProgress : '—';
+      const calcTotal = calcDisponivel ? analytics.calculations.totalHistory : '—';
+      const calcCalendar = calcDisponivel ? analytics.calculations.calendarTotal : '—';
+      const calcSemData = calcDisponivel ? analytics.calculations.historyWithoutDate : '—';
+      const calcHoje = calcDisponivel ? analytics.calculations.concludedToday : '—';
+      const calcMes = calcDisponivel ? analytics.calculations.concludedMonth : '—';
       const semData = analytics.legacyDeliveredWithoutDate;
       const slaRelatorioTxt = analytics.sla === null || analytics.sla === undefined ? 'Sem dados' : `${analytics.sla}%`;
       const slaRelatorioDetalhe = analytics.slaSample
         ? `${analytics.concludedOnTime} no prazo · ${analytics.concludedLate} após o prazo · ${analytics.overdueCount} em atraso em aberto (${analytics.slaSample} na amostra)`
         : 'Sem amostra de conclusões ou atrasos';
-      document.getElementById('relatorioKpis').innerHTML = `
-    <div class="metric-card info"><span class="metric-label">Recebidas no período</span><div class="metric-num">${analytics.receivedCount}</div><div class="text-xs text-muted mt4">${analytics.receivedWithoutDate} sem data de recebimento</div></div>
-    <div class="metric-card"><span class="metric-label">Individuais / Coletivas</span><div class="metric-num" style="font-size:22px">${analytics.individualReceived} / ${analytics.collectiveReceived}</div><div class="text-xs text-muted mt4">Unidade: demanda principal</div></div>
-    <div class="metric-card"><span class="metric-label">Reclamantes vinculados</span><div class="metric-num" style="font-size:22px">${analytics.claimantsDistinct}</div><div class="text-xs text-muted mt4">Registros distintos nas demandas recebidas</div></div>
-    <div class="metric-card success"><span class="metric-label">Concluídas no período</span><div class="metric-num" style="color:var(--success-light)">${analytics.concludedCount}</div><div class="text-xs text-muted mt4">${semData} entrega(s) legada(s) sem data</div></div>
-    <div class="metric-card"><span class="metric-label">Cálculos cadastrados</span><div class="metric-num" style="color:var(--blue-light)">${calcCriados}</div><div class="text-xs text-muted mt4">Criados no período · unidade: cálculo</div></div>
-    <div class="metric-card"><span class="metric-label">Cálculos concluídos</span><div class="metric-num" style="color:var(--amber)">${calcPeriodo}</div><div class="text-xs text-muted mt4">Crédito congelado${analytics.calculations.historyWithoutDate ? ' · ' + analytics.calculations.historyWithoutDate + ' sem data' : ''}</div></div>
-    <div class="metric-card warning"><span class="metric-label">Abertas / atrasadas agora</span><div class="metric-num" style="font-size:22px">${analytics.openCount} / ${analytics.overdueCount}</div><div class="text-xs text-muted mt4">Posição atual, não filtrada pelo período</div></div>
-    <div class="metric-card danger"><span class="metric-label">SLA de demandas</span><div class="metric-num" style="color:var(--blue-light)" title="Concluídas no prazo / (concluídas no período + atrasadas ativas)">${slaRelatorioTxt}</div><div class="text-xs text-muted mt4">${slaRelatorioDetalhe}</div></div>`;
-      // Tabela calculistas — demandas (legado) e cálculos permanecem separados.
-      // Uma demanda com equipe entra no subtotal de cada integrante ativo; os
-      // subtotais podem repetir a mesma demanda e não devem ser somados.
+      const kpiRel = (label, value, footer, cls, style) => `<div class="metric-card ${cls || ''}"><span class="metric-label">${dlsEsc(label)}</span><div class="metric-num"${style ? ` style="${style}"` : ''}>${value}</div><div class="text-xs text-muted mt4">${footer || ''}</div></div>`;
+      const kpiCalculos = [
+        kpiRel('Cálculos cadastrados no período', calcCriados, `${calcCalendar} cadastrado(s) no total · ${dlsEsc(period.label)}`, 'info', 'color:var(--blue-light)'),
+        kpiRel('Cálculos concluídos no período', calcPeriodo, 'Crédito congelado · cada cálculo conta uma vez', 'success', 'color:var(--success-light)'),
+        kpiRel('Cálculos abertos agora', calcAbertos, 'Atribuídos aos executores atuais', 'warning'),
+        kpiRel('Cálculos atrasados agora', calcAtrasados, 'Prazo efetivo vencido', 'danger', 'color:var(--red-bright)'),
+        kpiRel('Cálculos em andamento/revisão', calcEmAndamento, 'Status atual dos cálculos', '', 'color:var(--blue-light)'),
+        kpiRel('Total histórico de cálculos concluídos', calcTotal, `${calcCalendar} cadastrado(s) no total · ${calcSemData} sem data`, ''),
+        kpiRel('Concluídos hoje / no mês', `${calcHoje} / ${calcMes}`, 'Fuso de Brasília · mês corrente independente do período', ''),
+        kpiRel('Cálculos sem data de conclusão', calcSemData, 'Crédito histórico sem data confiável', 'warning', 'color:var(--amber)')
+      ].join('');
+      const kpiDemandas = [
+        kpiRel('Recebidas no período', analytics.receivedCount, `${analytics.receivedWithoutDate} sem data de recebimento`, 'info'),
+        kpiRel('Individuais / Coletivas', `${analytics.individualReceived} / ${analytics.collectiveReceived}`, 'Unidade: demanda principal', ''),
+        kpiRel('Reclamantes vinculados', analytics.claimantsDistinct, 'Registros distintos nas demandas recebidas', ''),
+        kpiRel('Concluídas no período', analytics.concludedCount, `${semData} entrega(s) legada(s) sem data`, 'success', 'color:var(--success-light)'),
+        kpiRel('Cálculos cadastrados', calcCriados, 'Criados no período · unidade: cálculo', ''),
+        kpiRel('Cálculos concluídos', calcPeriodo, `Crédito congelado${analytics.calculations.historyWithoutDate ? ' · ' + analytics.calculations.historyWithoutDate + ' sem data' : ''}`, ''),
+        kpiRel('Abertas / atrasadas agora', `${analytics.openCount} / ${analytics.overdueCount}`, 'Posição atual, não filtrada pelo período', 'warning'),
+        kpiRel('SLA de demandas', slaRelatorioTxt, slaRelatorioDetalhe, 'danger', 'color:var(--blue-light)')
+      ].join('');
+      document.getElementById('relatorioKpis').innerHTML = unidade === 'calculos' ? kpiCalculos : kpiDemandas;
+      // Tabela de desempenho: em cálculos, cada linha conta créditos
+      // congelados; em demandas, mantém a visão legada por equipe.
       const integraEquipe = (d, calculistaId) => String((d && d.responsavelId) || '').trim() === calculistaId
         || domain.activeTeam(d && d.responsaveis).some(r => String((r && r.calculistaId) || '').trim() === calculistaId);
-      document.getElementById('relCalcTable').innerHTML = calcs.map(c => {
-        const ativas = analytics.open.filter(d => integraEquipe(d, c.id)).length;
-        const conclPeriodo = analytics.concluded.filter(d => integraEquipe(d, c.id));
-        const concl = conclPeriodo.length;
-        const atrCalc = analytics.overdueOpen.filter(d => integraEquipe(d, c.id)).length;
-        const totalHistorico = base.filter(d => integraEquipe(d, c.id) && domain.normalizeDemandStatus(d.status) === 'entregue').length;
-        const noPrazo = conclPeriodo.filter(d => !d.prazo || domain.demandConclusionDate(d) <= domain.dateOnly(d.prazo)).length;
-        const slaCalc = concl ? Math.round((noPrazo / concl) * 100) : null;
-        // Campo legado sem fórmula auditada: não exibir 2,0 dias padrão como
-        // se fosse uma medição real.
-        const tempoMedio = '—';
-        return `<tr><td><strong>${dlsEsc(c.nome)}</strong></td><td>${ativas}</td><td>${concl}</td><td>${totalHistorico}</td><td style="color:${slaCalc === null ? 'var(--white-40)' : (slaCalc >= 90 ? 'var(--success-light)' : 'var(--amber)')}">${slaCalc === null ? '—' : slaCalc + '%'}</td><td>${tempoMedio}</td><td style="color:${atrCalc ? 'var(--red-bright)' : 'var(--success-light)'}">${atrCalc}</td></tr>`;
-      }).join('') || '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-users"></i><p>Nenhum calculista cadastrado.</p></div></td></tr>';
+      const calcTableTitle = document.getElementById('relCalcTableTitle');
+      const calcTableHead = document.getElementById('relCalcTableHead');
+      const calcTableNote = document.getElementById('relCalcTableNote');
+      const calcBaseFiltrados = calculosBase
+        .filter(c => analytics.selectedIds.includes(String(c.demandaId || (c.demanda && c.demanda.id) || '')))
+        .filter(c => !calcStatus || domain.normalizeCalcStatus(c.status) === domain.normalizeCalcStatus(calcStatus))
+        .filter(c => !calcExecutorId || String(c.calculistaExecutorId || '') === calcExecutorId || domain.calculationCredit(c) === calcExecutorId);
+      if (unidade === 'calculos') {
+        if (calcTableTitle) calcTableTitle.textContent = 'Desempenho por calculista — Cálculos';
+        if (calcTableHead) calcTableHead.innerHTML = '<tr><th>Calculista</th><th>Cálculos abertos</th><th>Em andamento/revisão</th><th>Atrasados</th><th>Concluídos no período</th><th>Concluídos no mês</th><th>Total histórico</th><th>Detalhe</th></tr>';
+        if (calcTableNote) calcTableNote.textContent = 'Cada cálculo é contado uma única vez pelo crédito congelado do executor; subtotais por calculista não devem ser somados.';
+        document.getElementById('relCalcTable').innerHTML = !calcDisponivel
+          ? '<tr><td colspan="8"><div class="empty-state"><i class="fas fa-database"></i><p>Cálculos indisponíveis: migração v5 não aplicada ou falha ao carregar os dados relacionados. Use a visão Demandas (opcional) para continuar.</p></div></td></tr>'
+          : (calcs.map(c => {
+          let m = null;
+          try {
+            m = domain.calculationMetricsFor(calcBaseFiltrados, {
+              calculistaId: c.id,
+              today: hojeLocal(),
+              from: period.from,
+              to: period.to,
+              now: new Date(),
+              demandasById: demandasByIdRel
+            });
+          } catch (err) {
+            m = null;
+          }
+          return `<tr><td><strong>${dlsEsc(c.nome)}</strong></td><td>${m ? m.assignedOpen : '—'}</td><td>${m ? m.inProgress : '—'}</td><td style="color:${m && m.overdue ? 'var(--red-bright)' : 'var(--success-light)'}">${m ? m.overdue : '—'}</td><td><strong>${m ? m.concludedPeriod : '—'}</strong></td><td>${m ? m.concludedMonth : '—'}</td><td>${m ? m.totalHistory : '—'}${m && m.historyWithoutDate ? ` <span class="text-xs text-muted">(${m.historyWithoutDate} sem data*)</span>` : ''}</td><td><button class="btn btn-ghost btn-sm" onclick="abrirProducaoCalculista(${dlsJsArg(c.id)})">Ver</button></td></tr>`;
+        }).join('') || '<tr><td colspan="8"><div class="empty-state"><i class="fas fa-users"></i><p>Nenhum calculista cadastrado.</p></div></td></tr>');
+      } else {
+        if (calcTableTitle) calcTableTitle.textContent = 'Desempenho por responsável e co-responsável — Demandas';
+        if (calcTableHead) calcTableHead.innerHTML = '<tr><th>Calculista</th><th>Demandas ativas</th><th>Demandas concluídas (período)</th><th>Total histórico (demandas)</th><th>SLA</th><th>Tempo médio</th><th>Atrasos</th></tr>';
+        if (calcTableNote) calcTableNote.textContent = 'Demandas com equipe aparecem para cada integrante ativo; subtotais não devem ser somados.';
+        document.getElementById('relCalcTable').innerHTML = calcs.map(c => {
+          const ativas = analytics.open.filter(d => integraEquipe(d, c.id)).length;
+          const conclPeriodo = analytics.concluded.filter(d => integraEquipe(d, c.id));
+          const concl = conclPeriodo.length;
+          const atrCalc = analytics.overdueOpen.filter(d => integraEquipe(d, c.id)).length;
+          const totalHistorico = base.filter(d => integraEquipe(d, c.id) && domain.normalizeDemandStatus(d.status) === 'entregue').length;
+          const noPrazo = conclPeriodo.filter(d => !d.prazo || domain.demandConclusionDate(d) <= domain.dateOnly(d.prazo)).length;
+          const slaCalc = concl ? Math.round((noPrazo / concl) * 100) : null;
+          const tempoMedio = '—';
+          return `<tr><td><strong>${dlsEsc(c.nome)}</strong></td><td>${ativas}</td><td>${concl}</td><td>${totalHistorico}</td><td style="color:${slaCalc === null ? 'var(--white-40)' : (slaCalc >= 90 ? 'var(--success-light)' : 'var(--amber)')}">${slaCalc === null ? '—' : slaCalc + '%'}</td><td>${tempoMedio}</td><td style="color:${atrCalc ? 'var(--red-bright)' : 'var(--success-light)'}">${atrCalc}</td></tr>`;
+        }).join('') || '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-users"></i><p>Nenhum calculista cadastrado.</p></div></td></tr>';
+      }
       const resumoSecoes = document.getElementById('relResumoSecoes');
-      if (resumoSecoes) resumoSecoes.textContent = `${period.label} · ${filtrosTxt}`;
+      if (resumoSecoes) {
+        const secaoLabel = unidade === 'calculos'
+          ? (calcDisponivel ? 'Indicador principal: cálculos' : 'Cálculos indisponíveis')
+          : 'Visão opcional: demandas';
+        resumoSecoes.textContent = `${secaoLabel} · ${period.label} · ${filtrosTxt}`;
+      }
       const demandasResumo = document.getElementById('relDemandasResumo');
       if (demandasResumo) {
         const statusLinhas = domain.DEMAND_STATUSES
@@ -9750,7 +10069,7 @@
         const tiposLinhas = Object.entries(analytics.typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 8)
           .map(([label, q]) => `<div class="flex-center" style="justify-content:space-between;padding:3px 0"><span>${dlsEsc(label)}</span><strong>${q}</strong></div>`)
           .join('') || '<div class="text-xs text-muted">Sem demandas recebidas no período.</div>';
-        demandasResumo.innerHTML = `<div class="text-xs text-muted" style="margin-bottom:6px">DEMANDAS · ${analytics.receivedCount} recebida(s) · ${analytics.concludedCount} concluída(s) · ${analytics.openCount} aberta(s) · ${analytics.overdueCount} atrasada(s) agora</div>
+        demandasResumo.innerHTML = `<div class="text-xs text-muted" style="margin-bottom:6px">DEMANDAS (opcional) · ${analytics.receivedCount} recebida(s) · ${analytics.concludedCount} concluída(s) · ${analytics.openCount} aberta(s) · ${analytics.overdueCount} atrasada(s) agora</div>
           <div class="text-xs text-muted" style="margin-bottom:4px">Por status atual</div>${statusLinhas}
           <div class="text-xs text-muted" style="margin:10px 0 4px">Por tipo principal (recebidas no período)</div>${tiposLinhas}`;
       }
@@ -9767,16 +10086,19 @@
           .map(([id, q]) => `<div class="flex-center" style="justify-content:space-between;padding:3px 0"><span>${dlsEsc(calcNome(id) || id)}</span><strong>${q}</strong></div>`)
           .join('') || '<div class="text-xs text-muted">Sem cálculos concluídos no período.</div>';
         const mod = analytics.calculations.modalityCounts;
-        calculosResumo.innerHTML = `<div class="text-xs text-muted" style="margin-bottom:6px">CÁLCULOS · ${analytics.calculations.createdPeriod} cadastrado(s) · ${analytics.calculations.concludedPeriod} concluído(s) · ${analytics.calculations.openAssigned} aberto(s) agora · ${analytics.calculations.overdue} atrasado(s) agora · individual ${mod.individual || 0} / coletiva ${mod.coletiva || 0}</div>
+        calculosResumo.innerHTML = !calcDisponivel
+          ? '<div class="text-xs text-muted">Cálculos indisponíveis: migração v5 não aplicada ou falha ao carregar os dados relacionados.</div>'
+          : `<div class="text-xs text-muted" style="margin-bottom:6px">CÁLCULOS (principal) · ${analytics.calculations.createdPeriod} cadastrado(s) · ${analytics.calculations.concludedPeriod} concluído(s) · ${analytics.calculations.openAssigned} aberto(s) agora · ${analytics.calculations.overdue} atrasado(s) agora · individual ${mod.individual || 0} / coletiva ${mod.coletiva || 0}</div>
+          <div class="text-xs text-muted" style="margin-bottom:4px">Total histórico concluído: ${analytics.calculations.totalHistory} · cadastrados no total: ${analytics.calculations.calendarTotal} · hoje: ${analytics.calculations.concludedToday} · mês atual: ${analytics.calculations.concludedMonth} · sem data: ${analytics.calculations.historyWithoutDate}</div>
           <div class="text-xs text-muted" style="margin-bottom:4px">Por status atual</div>${calcStatusLinhas}
           <div class="text-xs text-muted" style="margin:10px 0 4px">Por tipo (cadastrados no período)</div>${calcTipoLinhas}
           <div class="text-xs text-muted" style="margin:10px 0 4px">Concluídos por executor no período</div>${executores}`;
       }
       const avisoSemData = document.getElementById('relCalcSemData');
       if (avisoSemData) {
-        avisoSemData.textContent = semData > 0
-          ? `${semData} entrega(s) legada(s) sem data de conclusão não entram nos indicadores por período.`
-          : '';
+        avisoSemData.textContent = unidade === 'calculos'
+          ? (Number(calcSemData) > 0 ? `${calcSemData} crédito(s) histórico(s) de cálculo sem data de conclusão não entram nos indicadores por período.` : '')
+          : (semData > 0 ? `${semData} entrega(s) legada(s) sem data de conclusão não entram nos indicadores por período.` : '');
       }
 
       // Reclamantes/beneficiários: detalhamento dos vínculos das demandas
@@ -9872,9 +10194,11 @@
         }).join('')
         : '<tr><td colspan="7"><div class="empty-state"><i class="fas fa-scale-balanced"></i><p>Nenhuma comparação de impugnação no período.</p></div></td></tr>';
 
-      buildChartRelatorio(analytics);
-      buildChartTipos(analytics);
-      renderProducao();
+      buildChartRelatorio(analytics, unidade);
+      buildChartTipos(analytics, unidade);
+      const prodDemandasCard = document.getElementById('prodDemandasCard');
+      if (prodDemandasCard) prodDemandasCard.style.display = unidade === 'demandas' ? '' : 'none';
+      if (unidade === 'demandas') renderProducao();
       renderProducaoCalculos();
     }
 
@@ -10058,7 +10382,7 @@
 
       const calcs = DB.get(DB.KEY_CALCULISTAS).slice().sort((a, b) => String(a.nome).localeCompare(String(b.nome), 'pt-BR'));
       const conhecidos = new Set(calcs.map(c => c.id));
-      const extras = [...new Set(ctx.calculos.flatMap(c => [c.calculistaExecutorId, c.concluidoPorCalculistaId]).filter(Boolean))]
+      const extras = [...new Set(ctx.calculos.flatMap(c => [c.calculistaExecutorId, domain.calculationCredit(c)]).filter(Boolean))]
         .filter(id => !conhecidos.has(id));
       const pessoas = [...calcs.map(c => ({ id: c.id, nome: c.nome })), ...extras.map(id => ({ id, nome: `Calculista removido (${id})` }))];
 
@@ -10067,10 +10391,14 @@
       const produtores = linhas.filter(({ m }) => m.concludedPeriod > 0).length;
 
       kpis.innerHTML = `
-        <div class="metric-card success"><span class="metric-label">Concluídos no período</span><div class="metric-num" style="color:var(--success-light)">${resumo.concludedPeriod}</div></div>
-        <div class="metric-card info"><span class="metric-label">Abertos atribuídos</span><div class="metric-num" style="color:var(--blue-light)">${resumo.assignedOpen}</div></div>
-        <div class="metric-card danger"><span class="metric-label">Atrasados</span><div class="metric-num" style="color:var(--red-bright)">${resumo.overdue}</div></div>
-        <div class="metric-card"><span class="metric-label">Calculistas com produção no período</span><div class="metric-num">${produtores}</div></div>`;
+        <div class="metric-card success"><span class="metric-label">Concluídos no período</span><div class="metric-num" style="color:var(--success-light)">${resumo.concludedPeriod}</div><div class="text-xs text-muted mt4">Crédito congelado</div></div>
+        <div class="metric-card info"><span class="metric-label">Abertos atribuídos</span><div class="metric-num" style="color:var(--blue-light)">${resumo.assignedOpen}</div><div class="text-xs text-muted mt4">Posição atual</div></div>
+        <div class="metric-card danger"><span class="metric-label">Atrasados</span><div class="metric-num" style="color:var(--red-bright)">${resumo.overdue}</div><div class="text-xs text-muted mt4">Prazo efetivo vencido</div></div>
+        <div class="metric-card"><span class="metric-label">Total histórico de cálculos</span><div class="metric-num">${resumo.totalHistory}</div><div class="text-xs text-muted mt4">${resumo.historyWithoutDate} sem data</div></div>
+        <div class="metric-card"><span class="metric-label">Concluídos hoje</span><div class="metric-num">${resumo.concludedToday}</div><div class="text-xs text-muted mt4">Fuso de Brasília</div></div>
+        <div class="metric-card"><span class="metric-label">Concluídos no mês atual</span><div class="metric-num">${resumo.concludedMonth}</div><div class="text-xs text-muted mt4">Mês corrente</div></div>
+        <div class="metric-card"><span class="metric-label">Calculistas com produção no período</span><div class="metric-num">${produtores}</div><div class="text-xs text-muted mt4">Ao menos um crédito</div></div>
+        <div class="metric-card"><span class="metric-label">Cálculos sem data de conclusão</span><div class="metric-num" style="color:var(--amber)">${resumo.historyWithoutDate}</div><div class="text-xs text-muted mt4">Entram só no total histórico</div></div>`;
 
       if (!linhas.length) {
         tabela.innerHTML = '<tr><td colspan="9"><div class="empty-state"><i class="fas fa-user-check"></i><p>Nenhum calculista encontrado para os filtros.</p></div></td></tr>';
@@ -10270,7 +10598,7 @@
         const status = domain.normalizeCalcStatus(c.status);
         if (statusFiltro && status !== domain.normalizeCalcStatus(statusFiltro)) return false;
         if (calculistaId) {
-          if (status === 'entregue') return String(c.concluidoPorCalculistaId || '') === calculistaId;
+          if (status === 'entregue') return domain.calculationCredit(c) === calculistaId;
           return String(c.calculistaExecutorId || '') === calculistaId;
         }
         return true;
@@ -10358,8 +10686,11 @@
         showToast(period.error, true);
         return;
       }
+      const unidadeRel = _relatorioUnidade();
       const calcs = DB.getCalculistas();
       const demandasTodas = AUTH.isAdmin() ? DB.getAllDemandas() : DB.getDemandas();
+      const demandasByIdAll = {};
+      demandasTodas.forEach(d => { demandasByIdAll[d.id] = d; });
       const statusFiltro = (document.getElementById('relFiltroStatus') || {}).value || '';
       const tipoFiltro = (document.getElementById('relFiltroTipo') || {}).value || '';
       const clienteFiltro = (document.getElementById('relFiltroCliente') || {}).value || '';
@@ -10386,18 +10717,16 @@
       const demandas = analitica.received;
       const selecionadas = new Set(analitica.selectedIds);
       const demandasFiltradas = demandasTodas.filter(d => selecionadas.has(String(d.id)));
+      const calculosFiltradosExp = calculosTodos
+        .filter(c => selecionadas.has(String(c.demandaId || c.demanda_id || (c.demanda && c.demanda.id) || '')))
+        .filter(c => !calcStatusFiltro || domain.normalizeCalcStatus(c.status) === domain.normalizeCalcStatus(calcStatusFiltro))
+        .filter(c => !executorFiltro || String(c.calculistaExecutorId || '') === executorFiltro || domain.calculationCredit(c) === executorFiltro);
       const periodoInicio = period.from || '';
       const periodoFim = period.to || '';
       const periodoLabelTxt = period.label || 'Todo o período';
       const hojeExp = hojeLocal();
-      const mesAtualExp = hojeExp.slice(0, 7);
-      const entreguesTodas = demandasTodas.filter(d => domain.normalizeDemandStatus(d.status) === 'entregue');
       const clientes = DB.getClientes();
       const exportLookup = dlsExportLookup({ domain, calcs, clientes, relatedReady: DB.relatedDataReady() });
-      const activeStatuses = ['triagem', 'pendente', 'andamento', 'revisao', 'aguardando'];
-      const entregues = demandas.filter(d => domain.normalizeDemandStatus(d.status) === 'entregue');
-      const atrasadas = demandas.filter(d => domain.normalizeDemandStatus(d.status) === 'atrasada');
-      const ativas = demandas.filter(d => activeStatuses.includes(domain.normalizeDemandStatus(d.status)));
       const sla = analitica.sla;
       const filtrosTxt = [
         statusFiltro ? `Status: ${domain.demandStatusLabel(statusFiltro)}` : '',
@@ -10454,26 +10783,54 @@
         });
       }
 
+      const calcStatusRows = domain.CALC_STATUSES
+        .map(s => [domain.statusLabel(s), (analitica.calculations.statusCounts || {})[s] || 0])
+        .filter(([, q]) => Number(q) > 0);
+      const calcTipoRows = Object.entries(analitica.calculations.typeCounts || {}).sort((a, b) => b[1] - a[1]);
+      const calcExecutorRows = Object.entries(analitica.calculations.executorCounts || {})
+        .sort((a, b) => b[1] - a[1])
+        .map(([id, q]) => [calcById(id) || id, q]);
       const resumoRows = [
         ['DLS - Relatorio Gerencial'],
         ['Gerado em', dlsDateTimeBR(new Date())],
         ['Periodo', periodoLabelTxt],
         ['Fuso horario', 'America/Sao_Paulo'],
         ['Filtros', filtrosTxt],
+        ['Visao dos indicadores', unidadeRel === 'calculos' ? 'Calculos (principal)' : 'Demandas (opcional)'],
         [],
         ['Indicador', 'Valor'],
+        ['CALCULOS (indicador principal)', ''],
+        ['Calculos cadastrados no periodo', DB.hasColetivas() ? analitica.calculations.createdPeriod : 'Indisponivel (v5 nao aplicada)'],
+        ['Calculos concluidos no periodo', DB.hasColetivas() ? analitica.calculations.concludedPeriod : 'Indisponivel (v5 nao aplicada)'],
+        ['Calculos concluidos hoje', DB.hasColetivas() ? analitica.calculations.concludedToday : 'Indisponivel'],
+        ['Calculos concluidos no mes atual', DB.hasColetivas() ? analitica.calculations.concludedMonth : 'Indisponivel'],
+        ['Calculos abertos agora', DB.hasColetivas() ? analitica.calculations.openAssigned : 'Indisponivel'],
+        ['Calculos em andamento/revisao', DB.hasColetivas() ? analitica.calculations.inProgress : 'Indisponivel'],
+        ['Calculos atrasados agora', DB.hasColetivas() ? analitica.calculations.overdue : 'Indisponivel'],
+        ['Total de calculos cadastrados', DB.hasColetivas() ? analitica.calculations.calendarTotal : 'Indisponivel'],
+        ['Total historico de calculos concluidos', DB.hasColetivas() ? analitica.calculations.totalHistory : 'Indisponivel'],
+        ['Calculos historicos sem data', DB.hasColetivas() ? analitica.calculations.historyWithoutDate : 'Indisponivel'],
+        ['Calculistas cadastrados', calcs.length],
+        ['Clientes cadastrados', clientes.length],
+        [],
+        ['DEMANDAS (opcional)', ''],
         ['Demandas recebidas no periodo', analitica.receivedCount],
         ['Demandas concluidas no periodo', analitica.concludedCount],
         ['Entregas legadas sem data de conclusao', analitica.legacyDeliveredWithoutDate],
         ['Demandas abertas (filtros)', analitica.openCount],
         ['Atrasadas ativas (filtros)', analitica.overdueCount],
         ['SLA de demandas', sla === null || sla === undefined ? 'Sem dados' : `${sla}%`],
-        ['Calculos concluidos no periodo', DB.hasColetivas() ? analitica.calculations.concludedPeriod : 'Indisponivel (v5 nao aplicada)'],
-        ['Calculos historicos sem data', DB.hasColetivas() ? analitica.calculations.historyWithoutDate : 'Indisponivel'],
-        ['Calculistas cadastrados', calcs.length],
-        ['Clientes cadastrados', clientes.length],
         [],
-        ['Status atual (filtros)', 'Quantidade'],
+        ['Status atual dos calculos', 'Quantidade'],
+        ...(calcStatusRows.length ? calcStatusRows : [['Sem calculos nos filtros', 0]]),
+        [],
+        ['Tipo de calculo cadastrado no periodo', 'Quantidade'],
+        ...(calcTipoRows.length ? calcTipoRows : [['Sem calculos cadastrados no periodo', 0]]),
+        [],
+        ['Calculos concluidos por executor no periodo', 'Quantidade'],
+        ...(calcExecutorRows.length ? calcExecutorRows : [['Sem calculos concluidos no periodo', 0]]),
+        [],
+        ['Status atual das demandas (opcional)', 'Quantidade'],
         ['Triagem', analitica.statusCounts.triagem || 0],
         ['Pendente', analitica.statusCounts.pendente || 0],
         ['Em andamento', analitica.statusCounts.andamento || 0],
@@ -10483,16 +10840,27 @@
         ['Atrasada', analitica.statusCounts.atrasada || 0],
         ['Cancelada', analitica.statusCounts.cancelada || 0],
         [],
-        ['Tipo de calculo (recebidas no periodo)', 'Quantidade'],
+        ['Tipo de calculo principal (demandas recebidas no periodo)', 'Quantidade'],
         ...Object.entries(analitica.typeCounts).sort((a, b) => b[1] - a[1]),
         [],
-        ['Tipo de conclusao (concluidas no periodo)', 'Quantidade'],
+        ['Tipo de conclusao (demandas concluidas no periodo)', 'Quantidade'],
         ...Object.entries(analitica.conclusionTypeCounts).sort((a, b) => b[1] - a[1])
       ];
       const resumo = XLSX.utils.aoa_to_sheet(resumoRows);
       const resumoHeaders = new Set();
+      const resumoSectionLabels = new Set([
+        'Indicador',
+        'CALCULOS (indicador principal)',
+        'DEMANDAS (opcional)',
+        'Status atual dos calculos',
+        'Tipo de calculo cadastrado no periodo',
+        'Calculos concluidos por executor no periodo',
+        'Status atual das demandas (opcional)',
+        'Tipo de calculo principal (demandas recebidas no periodo)',
+        'Tipo de conclusao (demandas concluidas no periodo)'
+      ]);
       resumoRows.forEach((row, i) => {
-        if (row.length === 2 && ['Indicador', 'Status atual (filtros)', 'Tipo de calculo (recebidas no periodo)', 'Tipo de conclusao (concluidas no periodo)'].includes(row[0])) resumoHeaders.add(i);
+        if (row.length === 2 && resumoSectionLabels.has(row[0])) resumoHeaders.add(i);
       });
       resumo['!cols'] = [38, 20].map(w => ({ wch: w }));
       resumo['!rows'] = resumoRows.map((_, i) => ({ hpt: (i === 0 || resumoHeaders.has(i)) ? 24 : 20 }));
@@ -10515,19 +10883,40 @@
       XLSX.utils.book_append_sheet(wb, resumo, 'Resumo');
       Object.keys(resumo).filter(a => /^B\d+$/.test(a)).forEach(addr => { resumo[addr].s = centeredStyle; });
 
-      const calcHeader = ['Calculista', 'Cargo', 'Especialidade', 'Status', 'Meta', 'Ativas', 'Entregues hoje', 'Entregues mes atual', 'Entregues periodo', 'Atrasadas', 'SLA', 'Tempo medio', 'Observacoes'];
+      const calcHeader = ['Calculista', 'Cargo', 'Especialidade', 'Status', 'Meta', 'Calculos abertos', 'Em andamento/revisao', 'Atrasados', 'Concluidos hoje', 'Concluidos mes atual', 'Concluidos periodo', 'Total historico', 'Sem data', 'Observacoes'];
       const calcRows = [];
-      const integraEquipeExport = (d, calculistaId) => String((d && d.responsavelId) || '').trim() === calculistaId
-        || domain.activeTeam(d && d.responsaveis).some(r => String((r && r.calculistaId) || '').trim() === calculistaId);
       calcs.forEach(c => {
-        const ativasCalc = analitica.open.filter(d => integraEquipeExport(d, c.id)).length;
-        const entreguesPeriodo = analitica.concluded.filter(d => integraEquipeExport(d, c.id)).length;
-        const entreguesHoje = entreguesTodas.filter(d => integraEquipeExport(d, c.id) && DB.conclusaoDia(d) === hojeExp).length;
-        const entreguesMes = entreguesTodas.filter(d => integraEquipeExport(d, c.id) && (DB.conclusaoDia(d) || '').startsWith(mesAtualExp)).length;
-        const atrasadasCalc = analitica.overdueOpen.filter(d => integraEquipeExport(d, c.id)).length;
-        calcRows.push([c.nome, c.cargo, c.espec, c.status, Number(c.meta || 0), ativasCalc, entreguesHoje, entreguesMes, entreguesPeriodo, atrasadasCalc, `${(c.sla === null || c.sla === undefined) ? '—' : Number(c.sla) + '%'}`, '— (não calculado)', c.obs || '']);
+        let m = null;
+        try {
+          m = domain.calculationMetricsFor(calculosFiltradosExp, {
+            calculistaId: c.id,
+            today: hojeExp,
+            from: periodoInicio,
+            to: periodoFim,
+            now: new Date(),
+            demandasById: demandasByIdAll
+          });
+        } catch (err) {
+          m = null;
+        }
+        calcRows.push([
+          c.nome,
+          c.cargo,
+          c.espec,
+          c.status,
+          Number(c.meta || 0),
+          m ? m.assignedOpen : 0,
+          m ? m.inProgress : 0,
+          m ? m.overdue : 0,
+          m ? m.concludedToday : 0,
+          m ? m.concludedMonth : 0,
+          m ? m.concludedPeriod : 0,
+          m ? m.totalHistory : 0,
+          m ? m.historyWithoutDate : 0,
+          c.obs || ''
+        ]);
       });
-      addSheetStd('Calculistas', 'DLS - Calculistas', calcHeader, calcRows, [28, 20, 18, 14, 10, 10, 14, 16, 16, 12, 10, 14, 30]);
+      addSheetStd('Calculistas', 'DLS - Calculistas e producao de calculos', calcHeader, calcRows, [28, 20, 18, 14, 10, 14, 18, 12, 14, 18, 18, 16, 12, 30]);
 
       const demandaHeader = DLS_EXPORT_HEADERS.demandas;
       const demandaRows = dlsExportDemandaRows(demandas, exportLookup);
@@ -10575,31 +10964,52 @@
       });
       addSheetStd('Equipe', 'DLS - Equipe por demanda', equipeHeader, equipeRows, [16, 16, 24, 18, 30, 16, 10, 20, 14, 14]);
 
-      const clienteHeader = ['Cliente', 'Tipo', 'CNPJ/CPF', 'Cidade', 'Contato', 'Email', 'Telefone', 'SLA contratado', 'Inicio Contrato', 'Vencimento Contrato', 'Status', 'Total historico', 'Ativas', 'Atrasadas', 'Observacoes'];
+      const clienteHeader = ['Cliente', 'Tipo', 'CNPJ/CPF', 'Cidade', 'Contato', 'Email', 'Telefone', 'SLA contratado', 'Inicio Contrato', 'Vencimento Contrato', 'Status', 'Calculos historicos', 'Calculos abertos', 'Calculos atrasados', 'Observacoes'];
+      const calcClienteStats = {};
+      calculosFiltradosExp.forEach(c => {
+        if (!c || c.ativo === false) return;
+        const d = demandasByIdAll[c.demandaId] || {};
+        const key = String(d.clienteId || '');
+        if (!calcClienteStats[key]) calcClienteStats[key] = { total: 0, open: 0, overdue: 0 };
+        if (domain.normalizeCalcStatus(c.status) === 'entregue' && domain.calculationCredit(c)) {
+          calcClienteStats[key].total += 1;
+        }
+        if (domain.calculationIsOpen(c)) {
+          calcClienteStats[key].open += 1;
+          if (domain.calculationIsOverdue(c, d, new Date())) calcClienteStats[key].overdue += 1;
+        }
+      });
       const clienteRows = [];
       clientes.forEach(c => {
-        clienteRows.push([c.nome, c.tipo, c.cnpj || '', c.cidade || '', c.contato || '', c.email || '', c.tel || '', `${c.slaContratado || 0}%`, c.contratoInicio || '', c.contratoFim || '', c.statusRel, Number(c.totalHistorico || 0), demandas.filter(d => d.clienteId === c.id && activeStatuses.includes(d.status)).length, demandas.filter(d => d.clienteId === c.id && d.status === 'atrasada').length, c.obs || '']);
+        const stats = calcClienteStats[String(c.id)] || { total: 0, open: 0, overdue: 0 };
+        clienteRows.push([c.nome, c.tipo, c.cnpj || '', c.cidade || '', c.contato || '', c.email || '', c.tel || '', `${c.slaContratado || 0}%`, c.contratoInicio || '', c.contratoFim || '', c.statusRel, stats.total, stats.open, stats.overdue, c.obs || '']);
       });
-      addSheetStd('Clientes', 'DLS - Clientes', clienteHeader, clienteRows, [30, 14, 20, 24, 24, 30, 18, 16, 16, 18, 14, 16, 10, 12, 34]);
+      addSheetStd('Clientes', 'DLS - Clientes e calculos', clienteHeader, clienteRows, [30, 14, 20, 24, 24, 30, 18, 16, 16, 18, 14, 18, 16, 18, 34]);
 
-      const diaDeExp = new Map(entregues.map(d => [d.id, DB.conclusaoDia(d)]));
+      const calcConcluidosPeriodoExp = calculosFiltradosExp.filter(c => {
+        if (!c || c.ativo === false || domain.normalizeCalcStatus(c.status) !== 'entregue') return false;
+        const creditado = domain.calculationCredit(c);
+        const dataConclusao = domain.conclusionDate(c);
+        return !!creditado && !!dataConclusao && domain.dateInPeriod(dataConclusao, period);
+      });
+      const diaCalcExp = c => domain.conclusionDate(c);
       const prodDiaria = [];
-      [...new Set(entregues.map(d => diaDeExp.get(d.id)).filter(Boolean))].sort().forEach(dia => {
+      [...new Set(calcConcluidosPeriodoExp.map(diaCalcExp).filter(Boolean))].sort().forEach(dia => {
         calcs.forEach(c => {
-          const q = entregues.filter(d => d.responsavelId === c.id && diaDeExp.get(d.id) === dia).length;
+          const q = calcConcluidosPeriodoExp.filter(x => domain.calculationCredit(x) === c.id && diaCalcExp(x) === dia).length;
           if (q > 0) prodDiaria.push([fmtDate(dia), c.nome, q]);
         });
       });
-      addSheetStd('Producao diaria', 'DLS - Producao diaria por calculista', ['Data', 'Calculista', 'Concluidas'], prodDiaria, [14, 30, 12]);
+      addSheetStd('Producao diaria', 'DLS - Producao diaria de calculos por calculista', ['Data', 'Calculista', 'Calculos concluidos'], prodDiaria, [14, 30, 18]);
 
       const prodMensal = [];
-      [...new Set(entregues.map(d => (diaDeExp.get(d.id) || '').slice(0, 7)).filter(Boolean))].sort().forEach(mes => {
+      [...new Set(calcConcluidosPeriodoExp.map(c => (diaCalcExp(c) || '').slice(0, 7)).filter(Boolean))].sort().forEach(mes => {
         calcs.forEach(c => {
-          const q = entregues.filter(d => d.responsavelId === c.id && (diaDeExp.get(d.id) || '').startsWith(mes)).length;
+          const q = calcConcluidosPeriodoExp.filter(x => domain.calculationCredit(x) === c.id && (diaCalcExp(x) || '').startsWith(mes)).length;
           if (q > 0) prodMensal.push([mes.split('-').reverse().join('/'), c.nome, q]);
         });
       });
-      addSheetStd('Producao mensal', 'DLS - Producao mensal por calculista', ['Mes', 'Calculista', 'Concluidas'], prodMensal, [12, 30, 12]);
+      addSheetStd('Producao mensal', 'DLS - Producao mensal de calculos por calculista', ['Mes', 'Calculista', 'Calculos concluidos'], prodMensal, [12, 30, 18]);
 
       // Produção de cálculos: uma linha por cálculo + resumo por calculista.
       const calculosExport = [];
@@ -10617,9 +11027,9 @@
       // executor efetivamente creditado. Não repete co-responsáveis.
       const produtividadeHeader = ['Demanda', 'Processo', 'Calculo ID', 'Tipo', 'Escopo', 'Reclamante', 'Cliente', 'Executor creditado', 'Concluido em'];
       const produtividadeRows = [];
-      calculosExport.forEach(c => {
+      calculosFiltradosExp.forEach(c => {
         if (!c || c.ativo === false || domain.normalizeCalcStatus(c.status) !== 'entregue') return;
-        const creditado = c.concluidoPorCalculistaId;
+        const creditado = domain.calculationCredit(c);
         const dataConclusao = domain.conclusionDate(c);
         if (!creditado || !dataConclusao || !domain.dateInPeriod(dataConclusao, period)) return;
         const d = demandasByIdExp[c.demandaId] || {};
@@ -10709,7 +11119,7 @@
 
       if (domain) {
         const conhecidos = new Set(calcs.map(c => c.id));
-        const extras = [...new Set(calculosExport.flatMap(c => [c.calculistaExecutorId, c.concluidoPorCalculistaId]).filter(Boolean))]
+        const extras = [...new Set(calculosFiltradosExp.flatMap(c => [c.calculistaExecutorId, domain.calculationCredit(c)]).filter(Boolean))]
           .filter(id => !conhecidos.has(id));
         const pessoas = [
           ...calcs.map(c => ({ id: c.id, nome: c.nome })),
@@ -10718,7 +11128,7 @@
         const prodCalcHeader = ['Calculista', 'Calculos abertos', 'Em andamento/revisao', 'Atrasados', 'Concluidos no periodo', 'Concluidos hoje', 'Concluidos no mes atual', 'Total historico'];
         const hojeCalculosExp = domain.todayIso ? domain.todayIso() : hojeExp;
         const prodCalcRows = pessoas.map(p => {
-          const m = domain.calculationMetricsFor(calculosExport, {
+          const m = domain.calculationMetricsFor(calculosFiltradosExp, {
             calculistaId: p.id,
             today: hojeCalculosExp,
             from: periodoInicio,
@@ -11689,48 +12099,63 @@
       return out;
     }
 
-    function buildChartVolume(analytics) {
+    function buildChartVolume(analytics, unidade) {
       if (!window.Chart) return;
       if (window.chartVolumeInstance) window.chartVolumeInstance.destroy();
       const ctx = document.getElementById('chartVolume');
       if (!ctx) return;
+      const mode = unidade === 'demandas' ? 'demandas' : 'calculos';
       const a = analytics || (window.DLSDomain ? window.DLSDomain.buildDemandAnalytics(DB.getDemandas(), { calculos: DB.getAllCalculos() }) : null);
       const labels = a ? a.buckets.map(b => b.label) : [];
+      const title = document.getElementById('dashboardVolumeTitle');
+      if (title) title.textContent = mode === 'calculos' ? 'Cálculos cadastrados x concluídos' : 'Demandas recebidas (individual/coletiva) x concluídas';
       const periodEl = document.getElementById('chartVolumePeriodo');
       if (periodEl && a) {
         const granularidade = { mensal: 'mensal', trimestral: 'trimestral', anual: 'anual' }[a.granularity] || 'mensal';
-        periodEl.textContent = `${a.period.label} · ${granularidade}`;
+        periodEl.textContent = `${a.period.label} · ${granularidade} · ${mode === 'calculos' ? 'cálculos' : 'demandas'}`;
       }
+      const datasets = mode === 'calculos'
+        ? [
+          { label: 'Cálculos cadastrados', data: a ? a.series.calculationsCreated : [], backgroundColor: 'rgba(21,101,192,.7)', borderRadius: 4 },
+          { label: 'Cálculos concluídos', data: a ? a.series.calculations : [], backgroundColor: 'rgba(46,125,50,.75)', borderRadius: 4 }
+        ]
+        : [
+          { label: 'Recebidas individuais', data: a ? a.series.receivedIndividual : [], backgroundColor: 'rgba(21,101,192,.7)', borderRadius: 4, stack: 'recebidas' },
+          { label: 'Recebidas coletivas', data: a ? a.series.receivedCollective : [], backgroundColor: 'rgba(66,165,245,.7)', borderRadius: 4, stack: 'recebidas' },
+          { label: 'Demandas concluídas', data: a ? a.series.concluded : [], backgroundColor: 'rgba(46,125,50,.75)', borderRadius: 4 }
+        ];
       window.chartVolumeInstance = new Chart(ctx, {
         type: 'bar',
-        data: {
-          labels,
-          datasets: [
-            { label: 'Recebidas individuais', data: a ? a.series.receivedIndividual : [], backgroundColor: 'rgba(21,101,192,.7)', borderRadius: 4, stack: 'recebidas' },
-            { label: 'Recebidas coletivas', data: a ? a.series.receivedCollective : [], backgroundColor: 'rgba(66,165,245,.7)', borderRadius: 4, stack: 'recebidas' },
-            { label: 'Demandas concluídas', data: a ? a.series.concluded : [], backgroundColor: 'rgba(46,125,50,.75)', borderRadius: 4 }
-          ]
-        },
-        options: { ...chartBaseOpts, scales: { x: { stacked: true, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.04)' } }, y: { stacked: true, beginAtZero: true, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 10 }, precision: 0 }, grid: { color: 'rgba(255,255,255,.06)' } } } }
+        data: { labels, datasets },
+        options: { ...chartBaseOpts, scales: { x: { stacked: mode === 'demandas', ticks: { color: 'rgba(255,255,255,.4)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.04)' } }, y: { stacked: mode === 'demandas', beginAtZero: true, ticks: { color: 'rgba(255,255,255,.4)', font: { size: 10 }, precision: 0 }, grid: { color: 'rgba(255,255,255,.06)' } } } }
       });
     }
 
-    function buildChartStatus(analytics) {
+    function buildChartStatus(analytics, unidade) {
       if (!window.Chart) return;
       if (window.chartStatusInstance) window.chartStatusInstance.destroy();
       const ctx = document.getElementById('chartStatus');
       if (!ctx) return;
       const domain = window.DLSDomain;
+      const mode = unidade === 'demandas' ? 'demandas' : 'calculos';
       const a = analytics || (domain ? domain.buildDemandAnalytics(DB.getDemandas(), { calculos: DB.getAllCalculos() }) : null);
-      const usoPeriodo = !!(a && a.period.preset !== 'todo');
-      const base = usoPeriodo ? a.received : null;
-      const counts = domain ? domain.DEMAND_STATUSES.map(status => {
-        if (usoPeriodo) return base.filter(d => domain.normalizeDemandStatus(d.status) === status).length;
-        return (a && a.statusCounts[status]) || 0;
-      }) : [];
-      const labels = domain ? domain.DEMAND_STATUSES.map(s => domain.demandStatusLabel(s)) : [];
       const title = document.getElementById('chartStatusTitle');
-      if (title) title.textContent = usoPeriodo ? 'Status das demandas recebidas no período' : 'Status atual das demandas';
+      let labels = [];
+      let counts = [];
+      if (mode === 'calculos') {
+        labels = domain ? domain.CALC_STATUSES.map(s => domain.statusLabel(s)) : [];
+        counts = domain ? domain.CALC_STATUSES.map(status => (a && a.calculations.statusCounts[status]) || 0) : [];
+        if (title) title.textContent = 'Status atual dos cálculos';
+      } else {
+        const usoPeriodo = !!(a && a.period.preset !== 'todo');
+        const base = usoPeriodo ? a.received : null;
+        counts = domain ? domain.DEMAND_STATUSES.map(status => {
+          if (usoPeriodo) return base.filter(d => domain.normalizeDemandStatus(d.status) === status).length;
+          return (a && a.statusCounts[status]) || 0;
+        }) : [];
+        labels = domain ? domain.DEMAND_STATUSES.map(s => domain.demandStatusLabel(s)) : [];
+        if (title) title.textContent = usoPeriodo ? 'Status das demandas recebidas no período' : 'Status atual das demandas';
+      }
       window.chartStatusInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data: counts, backgroundColor: _dlsChartColors(labels.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '68%' } });
     }
 
@@ -11788,6 +12213,41 @@
       window.chartCalcStatusInstance = new Chart(ctx, { type: 'doughnut', data: { labels: agg.labels, datasets: [{ data: agg.data, backgroundColor: _dlsChartColors(agg.labels.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '62%' } });
     }
 
+    function buildChartCalcModalidade(analytics) {
+      if (!window.Chart) return;
+      if (window.chartCalcModalidadeInstance) window.chartCalcModalidadeInstance.destroy();
+      const ctx = document.getElementById('chartCalcModalidade');
+      if (!ctx) return;
+      const mod = analytics ? analytics.calculations.modalityCounts : null;
+      const labels = ['Individual', 'Coletiva'];
+      const data = mod ? [mod.individual || 0, mod.coletiva || 0] : [0, 0];
+      window.chartCalcModalidadeInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: ['rgba(21,101,192,.75)', 'rgba(66,165,245,.75)'], borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '62%' } });
+    }
+
+    function buildChartDemandaTipos(analytics) {
+      if (!window.Chart) return;
+      if (window.chartDemandaTiposInstance) window.chartDemandaTiposInstance.destroy();
+      const ctx = document.getElementById('chartDemandaTipos');
+      if (!ctx) return;
+      const agg = _chartAggregate(analytics ? analytics.typeCounts : {}, 10);
+      window.chartDemandaTiposInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: { labels: agg.labels, datasets: [{ data: agg.data, backgroundColor: _dlsChartColors(agg.labels.length, 0.75), borderWidth: 0, hoverOffset: 8 }] },
+        options: { ...chartBaseOpts, cutout: '62%', plugins: { ...chartBaseOpts.plugins, tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed} demanda(s)` } } } }
+      });
+    }
+
+    function buildChartDemandaStatus(analytics) {
+      if (!window.Chart) return;
+      if (window.chartDemandaStatusInstance) window.chartDemandaStatusInstance.destroy();
+      const ctx = document.getElementById('chartDemandaStatus');
+      if (!ctx) return;
+      const domain = window.DLSDomain;
+      const labels = domain ? domain.DEMAND_STATUSES.map(s => domain.demandStatusLabel(s)) : [];
+      const counts = domain ? domain.DEMAND_STATUSES.map(status => (analytics && analytics.statusCounts[status]) || 0) : [];
+      window.chartDemandaStatusInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data: counts, backgroundColor: _dlsChartColors(labels.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '62%' } });
+    }
+
     function buildChartConclusao(analytics) {
       if (!window.Chart) return;
       if (window.chartConclusaoInstance) window.chartConclusaoInstance.destroy();
@@ -11807,19 +12267,23 @@
       window.chartModalidadeInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: ['rgba(21,101,192,.75)', 'rgba(66,165,245,.75)'], borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '62%' } });
     }
 
-    function buildChartExecutor(analytics) {
+    function buildChartExecutor(analytics, rankingRows) {
       if (!window.Chart) return;
       if (window.chartExecutorInstance) window.chartExecutorInstance.destroy();
       const ctx = document.getElementById('chartExecutor');
       if (!ctx) return;
-      const entries = Object.entries(analytics ? analytics.calculations.executorCounts : {})
-        .sort((a, b) => Number(b[1]) - Number(a[1]))
-        .slice(0, 8);
-      const labels = entries.length ? entries.map(([id]) => calcNome(id) || id) : ['Sem dados'];
+      const entries = Array.isArray(rankingRows)
+        ? rankingRows
+          .map(({ c, m }) => [c.id, m ? m.concludedPeriod : 0, c.nome])
+          .filter(([, qtd]) => Number(qtd) > 0)
+          .sort((a, b) => Number(b[1]) - Number(a[1]))
+          .slice(0, 8)
+        : [];
+      const labels = entries.length ? entries.map(([, , nome]) => nome || '—') : ['Sem dados'];
       const data = entries.length ? entries.map(([, qtd]) => Number(qtd)) : [0];
       window.chartExecutorInstance = new Chart(ctx, {
         type: 'bar',
-        data: { labels, datasets: [{ label: 'Cálculos concluídos', data, backgroundColor: 'rgba(255,183,77,.7)', borderRadius: 4 }] },
+        data: { labels, datasets: [{ label: 'Cálculos concluídos no período', data, backgroundColor: 'rgba(255,183,77,.7)', borderRadius: 4 }] },
         options: {
           ...chartBaseOpts,
           indexAxis: 'y',
@@ -11832,12 +12296,13 @@
       });
     }
 
-    function buildChartRelatorio(analytics) {
+    function buildChartRelatorio(analytics, unidade) {
       if (!window.Chart) return;
       if (window.chartRelInstance) window.chartRelInstance.destroy();
       const ctx = document.getElementById('chartRelatorio');
       if (!ctx) return;
       const domain = window.DLSDomain;
+      const mode = unidade === 'demandas' ? 'demandas' : 'calculos';
       const a = analytics || (domain ? domain.buildDemandAnalytics(
         AUTH.isAdmin() ? DB.getAllDemandas() : DB.getDemandas(),
         {
@@ -11849,6 +12314,23 @@
           calculos: DB.getAllCalculos()
         }
       ) : null);
+      const title = document.getElementById('chartRelatorioTitle');
+      if (title) title.textContent = mode === 'calculos' ? 'Evolução dos cálculos' : 'Evolução SLA e volume de demandas';
+      const labels = a ? a.buckets.map(b => b.label) : [];
+      if (mode === 'calculos') {
+        window.chartRelInstance = new Chart(ctx, {
+          type: 'line',
+          data: {
+            labels,
+            datasets: [
+              { label: 'Cálculos cadastrados', data: a ? a.series.calculationsCreated : [], borderColor: '#42A5F5', backgroundColor: 'rgba(66,165,245,.1)', fill: false, tension: .35, pointBackgroundColor: '#42A5F5' },
+              { label: 'Cálculos concluídos', data: a ? a.series.calculations : [], borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,.1)', fill: false, tension: .35, pointBackgroundColor: '#4CAF50' }
+            ]
+          },
+          options: { ...chartBaseOpts, animation: false, scales: { x: { ticks: { color: 'rgba(255,255,255,.4)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.04)' } }, y: { beginAtZero: true, ticks: { color: 'rgba(255,255,255,.45)', font: { size: 10 }, precision: 0 }, grid: { color: 'rgba(255,255,255,.06)' } } } }
+        });
+        return;
+      }
       const slaByMonth = a ? a.buckets.map(b => {
         const rows = a.concluded.filter(d => (domain.demandConclusionDate(d) || '').slice(0, 7) === b.key);
         if (!rows.length) return null;
@@ -11858,23 +12340,24 @@
       window.chartRelInstance = new Chart(ctx, {
         type: 'line',
         data: {
-          labels: a ? a.buckets.map(b => b.label) : [],
+          labels,
           datasets: [
             { label: 'SLA (%)', data: slaByMonth, borderColor: '#42A5F5', backgroundColor: 'rgba(66,165,245,.1)', fill: false, tension: .35, pointBackgroundColor: '#42A5F5', spanGaps: true },
-            { label: 'Demandas concluídas', data: a ? a.series.concluded : [], borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,.1)', fill: false, tension: .35, pointBackgroundColor: '#4CAF50', yAxisID: 'y2' },
-            { label: 'Cálculos concluídos', data: a ? a.series.calculations : [], borderColor: '#FFB74D', backgroundColor: 'rgba(255,183,77,.1)', fill: false, tension: .35, pointBackgroundColor: '#FFB74D', yAxisID: 'y2' }
+            { label: 'Demandas recebidas', data: a ? a.series.received : [], borderColor: '#FFB74D', backgroundColor: 'rgba(255,183,77,.1)', fill: false, tension: .35, pointBackgroundColor: '#FFB74D', yAxisID: 'y2' },
+            { label: 'Demandas concluídas', data: a ? a.series.concluded : [], borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,.1)', fill: false, tension: .35, pointBackgroundColor: '#4CAF50', yAxisID: 'y2' }
           ]
         },
         options: { ...chartBaseOpts, animation: false, scales: { x: { ticks: { color: 'rgba(255,255,255,.4)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.04)' } }, y: { beginAtZero: true, max: 100, ticks: { color: 'rgba(66,165,245,.6)', font: { size: 10 } }, grid: { color: 'rgba(255,255,255,.04)' }, position: 'left' }, y2: { beginAtZero: true, ticks: { color: 'rgba(76,175,80,.6)', font: { size: 10 }, precision: 0 }, grid: { display: false }, position: 'right' } } }
       });
     }
 
-    function buildChartTipos(analytics) {
+    function buildChartTipos(analytics, unidade) {
       if (!window.Chart) return;
       if (window.chartTiposInstance) window.chartTiposInstance.destroy();
       const ctx = document.getElementById('chartTipos');
       if (!ctx) return;
       const domain = window.DLSDomain;
+      const mode = unidade === 'demandas' ? 'demandas' : 'calculos';
       const a = analytics || (domain ? domain.buildDemandAnalytics(
         AUTH.isAdmin() ? DB.getAllDemandas() : DB.getDemandas(),
         {
@@ -11886,8 +12369,11 @@
           calculos: DB.getAllCalculos()
         }
       ) : null);
-      const entries = a ? Object.entries(a.typeCounts).sort((x, y) => y[1] - x[1]) : [];
-      window.chartTiposInstance = new Chart(ctx, { type: 'doughnut', data: { labels: entries.map(e => e[0]), datasets: [{ data: entries.map(e => e[1]), backgroundColor: _dlsChartColors(entries.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, animation: false, cutout: '60%', plugins: { ...chartBaseOpts.plugins, tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed} demanda(s)` } } } } });
+      const source = mode === 'calculos' ? (a ? a.calculations.typeCounts : {}) : (a ? a.typeCounts : {});
+      const entries = Object.entries(source).sort((x, y) => y[1] - x[1]);
+      const title = document.getElementById('chartTiposTitle');
+      if (title) title.textContent = mode === 'calculos' ? 'Cálculos por tipo (cadastrados no período)' : 'Demandas por tipo principal (recebidas no período)';
+      window.chartTiposInstance = new Chart(ctx, { type: 'doughnut', data: { labels: entries.map(e => e[0]), datasets: [{ data: entries.map(e => e[1]), backgroundColor: _dlsChartColors(entries.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, animation: false, cutout: '60%', plugins: { ...chartBaseOpts.plugins, tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed} ${mode === 'calculos' ? 'cálculo(s)' : 'demanda(s)'}` } } } } });
     }
 
     // ============================================================

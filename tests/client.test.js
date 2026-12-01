@@ -192,12 +192,48 @@ test('dashboard oferece granularidade e encaminha os cartões e séries ao relat
   assert.match(html, /<option value="mensal" selected>Mensal<\/option>/);
   assert.match(html, /<option value="trimestral">Trimestral<\/option>/);
   assert.match(html, /<option value="anual">Anual<\/option>/);
-  assert.match(html, /buildDemandAnalytics\(demandas, \{ period, calculos: DB\.getAllCalculos\(\), granularity: granularidade \}\)/);
-  assert.match(html, /function abrirRelatorioDashboard\(status, modalidade, secao\)/);
-  assert.match(html, /abrirRelatorioDashboard\('', '', 'relReclamantesTable'\)/);
-  assert.match(html, /abrirRelatorioDashboard\('', '', 'relCalcTable'\)/);
-  assert.match(html, /abrirRelatorioDashboard\('atrasada', '', 'relDemandasResumo'\)/);
+  assert.match(html, /buildDemandAnalytics\(demandas, \{ period, calculos: calcVisible, granularity: granularidade \}\)/);
+  assert.match(html, /function abrirRelatorioDashboard\(status, modalidade, secao, unidade\)/);
+  assert.match(html, /id="dashboardUnidade"/);
+  assert.match(html, /<option value="calculos" selected>Cálculos \(padrão\)<\/option>/);
+  assert.match(html, /id="rankingPeriodo"/);
+  assert.match(html, /<option value="mes_atual" selected>Mês atual<\/option>/);
+  assert.match(html, /calculationMetricsFor\(calcVisible/);
+  assert.match(html, /abrirRelatorioDashboard\('', '', 'relReclamantesTable', 'demandas'\)/);
+  assert.match(html, /abrirRelatorioDashboard\('', '', 'relCalcTable', 'calculos'\)/);
+  assert.match(html, /abrirRelatorioDashboard\('atrasada', '', 'relDemandasResumo', 'demandas'\)/);
   assert.match(html, /scrollIntoView\(\{ behavior: 'smooth', block: 'center' \}\)/);
+});
+
+test('relatórios priorizam cálculos e mantêm demandas como visão opcional', () => {
+  assert.match(html, /id="relUnidade"/);
+  assert.match(html, /<option value="calculos" selected>Cálculos \(padrão\)<\/option>/);
+  assert.match(html, /function _relatorioUnidade\(\)/);
+  assert.match(html, /const kpiCalculos = \[/);
+  assert.match(html, /const kpiDemandas = \[/);
+  assert.match(html, /unidade === 'calculos' \? kpiCalculos : kpiDemandas/);
+  assert.match(html, /CÁLCULOS \(principal\)/);
+  assert.match(html, /DEMANDAS \(opcional\)/);
+  assert.match(html, /const calcHeader = \['Calculista', 'Cargo', 'Especialidade', 'Status', 'Meta', 'Calculos abertos'/);
+  assert.match(html, /const calcConcluidosPeriodoExp = calculosFiltradosExp\.filter/);
+  assert.match(html, /'Calculos concluidos por executor no periodo'/);
+  assert.match(html, /id="relCalcTableHead"/);
+  assert.match(html, /calcTableTitle\.textContent = 'Desempenho por calculista — Cálculos'/);
+  assert.match(html, /buildChartRelatorio\(analytics, unidade\)/);
+  assert.match(html, /buildChartTipos\(analytics, unidade\)/);
+});
+
+test('ranking usa cálculos concluídos no período e preserva total histórico', () => {
+  assert.match(html, /const rankingPeriod = _rankingPeriodo\(\)/);
+  assert.match(html, /const rankingRows = calcs\.map\(c => \{/);
+  assert.match(html, /calculationMetricsFor\(calcVisible, \{/);
+  assert.match(html, /const score = m \? m\.concludedPeriod : null/);
+  assert.match(html, /Total histórico: \$\{totalHist\} cálculo\(s\)/);
+  assert.match(html, /Cálculos concluídos no período do ranking/);
+  assert.match(html, /\$\{m \? score : '—'\}/);
+  assert.match(html, /function aplicarPresetRanking\(preset\)/);
+  assert.match(html, /function marcarRankingPersonalizado\(\)/);
+  assert.match(html, /<option value="personalizado">Personalizado<\/option>/);
 });
 
 test('usuário comum vê demandas pelo vínculo com calculista e não por id de perfil', () => {
@@ -275,8 +311,10 @@ test('SLA e produtividade usam amostra real, fuso e crédito por executor', () =
   assert.match(html, /\['Fuso horário', 'America\/Sao_Paulo'\]/);
   assert.match(html, /\['Fuso horario', 'America\/Sao_Paulo'\]/);
   assert.match(html, /addSheetStd\('Produtividade', 'DLS - Cálculos concluídos por executor creditado'/);
-  assert.match(html, /const creditado = c\.concluidoPorCalculistaId;/);
+  assert.match(html, /const produtividadeRows = \[\];\s*calculosFiltradosExp\.forEach/);
+  assert.match(html, /const creditado = domain\.calculationCredit\(c\);/);
   assert.match(html, /domain\.dateInPeriod\(dataConclusao, period\)/);
+  assert.match(html, /calculationMetricsFor\(calculosFiltradosExp/);
 });
 
 test('logotipo oficial DLS está embutido e aplicado nas páginas e relatórios', () => {

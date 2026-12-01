@@ -73,7 +73,9 @@ Acréscimos aditivos em `public.dls_demandas`:
 | `concluida_em` | `timestamptz` | Garantida pela migração; o trigger oficial `dls_set_concluida_em` continua sendo a autoridade nas transições comuns. |
 
 `dls_demandas.tipo`, prazo, status, SLA, `responsavel_id`, histórico e comentários
-continuam sendo a fonte dos indicadores de demanda.
+continuam sendo a fonte dos indicadores de demanda. Dashboard, relatórios,
+rankings e exportações gerenciais usam **cálculos** como unidade principal por
+padrão; a visão de demandas permanece selecionável para conferência e operação.
 
 ### Tabelas filhas
 
@@ -198,8 +200,11 @@ continuam sendo a fonte dos indicadores de demanda.
   (`concluido_em`), não por `dls_demandas.concluida_em`.
 - O total histórico inclui crédito legado sem data; esse registro não entra em
   dia/mês/período e é sinalizado por `*`.
+- O ranking usa cálculos concluídos no período selecionado, com **mês atual**
+  como padrão, reinício na virada do mês e total histórico exibido ao lado da
+  pontuação. O período do ranking é independente do período do dashboard.
 - “Demandas concluídas” continua separado e usa a regra legada em
-  `dls_demandas`.
+  `dls_demandas`; no dashboard e no relatório ela é uma visão opcional.
 - A data de agrupamento no frontend e na view usa `America/Sao_Paulo`.
 - A ficha do calculista mostra carga/demandas, demandas concluídas, participação
   na equipe e produção de cálculos com rótulos distintos.
@@ -224,9 +229,14 @@ continuam sendo a fonte dos indicadores de demanda.
 - Ações de conclusão solicitam/confirmam o executor creditado e usam RPC.
 - O editor permite adicionar co-responsáveis e escolher executor por cálculo.
 - Filtros globais e de relatório incluem reclamantes e tipos de cálculo.
-- Tabelas, cards, CSV/XLSX e detalhe de produtividade mantêm um registro por
-  cálculo. O XLSX detalhado inclui abas `Demandas`, `Reclamantes`, `Equipe` e
-  `Calculos`, preservando IDs e vínculos.
+- Tabelas, cards, XLSX e detalhe de produtividade mantêm um registro por
+  cálculo. O XLSX detalhado inclui `Resumo`, `Calculistas`, `Demandas`,
+  `Reclamantes`, `Equipe`, `Clientes`, `Calculos`, `Producao diaria`,
+  `Producao mensal`, `Produtividade`, `Conclusoes`, `Impugnacao` e
+  `Producao calculos`, preservando IDs e vínculos. As abas `Calculistas`,
+  `Clientes`, `Producao diaria`, `Producao mensal`, `Produtividade` e
+  `Producao calculos` usam contagens de cálculos; `Demandas`, `Reclamantes` e
+  `Equipe` permanecem como detalhe operacional.
 - Demandas antigas sem filhos continuam legíveis; a UI degrada para os dados
   legados quando a migração v5 não está aplicada.
 - O backup exporta filhos embutidos e no topo; a importação detecta backup v5

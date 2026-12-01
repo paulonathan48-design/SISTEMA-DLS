@@ -48,6 +48,7 @@
 
   const PERIOD_PRESETS = Object.freeze([
     'mes_atual',
+    'mes_anterior',
     'trimestre_atual',
     'semestre_atual',
     'ano_atual',
@@ -464,6 +465,14 @@
     if (chosen === 'mes_atual') {
       from = `${year}-${String(month).padStart(2, '0')}-01`;
       to = new Date(Date.UTC(year, month, 0)).toISOString().slice(0, 10);
+    } else if (chosen === 'mes_anterior') {
+      // O ranking reinicia a cada virada de mês; "mês anterior" permite
+      // comparar o ciclo encerrado sem alterar o total histórico.
+      const prev = new Date(Date.UTC(year, month - 2, 1));
+      const prevYear = prev.getUTCFullYear();
+      const prevMonth = prev.getUTCMonth() + 1;
+      from = `${prevYear}-${String(prevMonth).padStart(2, '0')}-01`;
+      to = new Date(Date.UTC(prevYear, prevMonth, 0)).toISOString().slice(0, 10);
     } else if (chosen === 'trimestre_atual') {
       const startMonth = Math.floor((month - 1) / 3) * 3 + 1;
       from = `${year}-${String(startMonth).padStart(2, '0')}-01`;
@@ -846,7 +855,7 @@
       concludedOnTime,
       concludedLate,
       calculations: {
-        calendarTotal: calculations.length,
+        calendarTotal: calculations.filter(c => c && c.ativo !== false).length,
         createdPeriod: calcCreatedPeriod.length,
         createdWithoutDate: calcCreatedWithoutDate,
         concludedPeriod: calcMetrics.concludedPeriod,
@@ -855,6 +864,7 @@
         totalHistory: calcMetrics.totalHistory,
         historyWithoutDate: calcMetrics.historyWithoutDate,
         openAssigned: calcMetrics.assignedOpen,
+        inProgress: calcMetrics.inProgress,
         overdue: calcMetrics.overdue,
         statusCounts: calcStatusCounts,
         typeCounts: calcTypeCounts,

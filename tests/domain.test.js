@@ -638,6 +638,7 @@ test('analytics de período e filtros contam demandas uma vez e cálculos pelo e
   assert.equal(analytics.calculations.createdPeriod, 2);
   assert.equal(analytics.calculations.concludedPeriod, 2);
   assert.equal(analytics.calculations.openAssigned, 1);
+  assert.equal(analytics.calculations.inProgress, 1);
   assert.equal(analytics.calculations.overdue, 1);
   assert.deepEqual(analytics.calculations.executorCounts, { 'CALC-2': 1, 'CALC-1': 1 });
   assert.deepEqual(analytics.calculations.statusCounts, { pendente: 0, andamento: 1, revisao: 0, aguardando: 0, entregue: 2, cancelada: 0 });
@@ -815,4 +816,37 @@ test('alerta crítico lista apenas convocações de reunião pendentes e ainda n
 
   const comSet = domain.pendingMeetingInvites(reunioes, 'U-1', new Set(vistas), agora);
   assert.deepEqual(comSet.map(r => r.id), ['R-2', 'R-1']);
+});
+
+test('periodo do ranking suporta mes anterior e reinicia no mes corrente', () => {
+  const janeiro = domain.periodRange('mes_anterior', '2026-01-15', undefined, undefined, new Date('2026-01-15T12:00:00-03:00'));
+  assert.equal(janeiro.preset, 'mes_anterior');
+  assert.equal(janeiro.from, '2025-12-01');
+  assert.equal(janeiro.to, '2025-12-31');
+  assert.equal(janeiro.error, '');
+
+  const marco = domain.periodRange('mes_anterior', '2026-03-31', undefined, undefined, new Date('2026-03-31T12:00:00-03:00'));
+  assert.equal(marco.from, '2026-02-01');
+  assert.equal(marco.to, '2026-02-28');
+
+  const atual = domain.periodRange('mes_atual', '2026-12-01', undefined, undefined, new Date('2026-12-01T12:00:00-03:00'));
+  assert.equal(atual.from, '2026-12-01');
+  assert.equal(atual.to, '2026-12-31');
+});
+test('total de calculos cadastrados ignora registros inativos', () => {
+  const demandas = [{
+    id: 'D-1',
+    numero: 'DLS-1',
+    tipo: 'Aposentadoria',
+    modalidade: 'individual',
+    status: 'andamento',
+    calculos: [
+      { id: 'C-1', tipo: 'Aposentadoria', status: 'pendente', ativo: true },
+      { id: 'C-2', tipo: 'Revisao', status: 'pendente', ativo: false }
+    ]
+  }];
+  const now = new Date('2026-01-15T12:00:00-03:00');
+  const analytics = domain.buildDemandAnalytics(demandas, { period: domain.periodRange('todo', undefined, undefined, undefined, now), now });
+  assert.equal(analytics.calculations.calendarTotal, 1);
+  assert.equal(analytics.calculations.statusCounts.pendente, 1);
 });
