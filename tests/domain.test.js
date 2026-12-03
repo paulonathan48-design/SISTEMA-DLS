@@ -701,6 +701,53 @@ test('analytics de período e filtros contam demandas uma vez e cálculos pelo e
   assert.equal(todo.series.received[todo.series.received.length - 1], 1);
 });
 
+test('base do período seleciona demandas por requisição, criação ou conclusão', () => {
+  const demandas = [{
+    id: 'DLS-BASE', numero: 'DLS-2026-900', tipo: 'Cálculo Cível', modalidade: 'individual',
+    status: 'entregue', dataRequisicao: '2026-01-10', criadoEm: '2026-02-10T12:00:00Z',
+    concluidaEm: '2026-03-10T12:00:00Z', reclamantes: [{ id: 'REC-BASE', nome: 'Ana' }],
+    calculos: []
+  }];
+  const calculos = [{
+    id: 'CLC-BASE', demandaId: 'DLS-BASE', tipo: 'Cálculo Cível', status: 'entregue', ativo: true,
+    calculistaExecutorId: 'CALC-1', concluidoPorCalculistaId: 'CALC-1',
+    createdAt: '2026-02-15T12:00:00Z', concluidoEm: '2026-03-15T12:00:00Z'
+  }];
+  const now = new Date('2026-04-01T12:00:00Z');
+  const period = (from, to, label) => ({ preset: 'personalizado', from, to, label });
+
+  const porRequisicao = domain.buildDemandAnalytics(demandas, {
+    period: period('2026-01-01', '2026-01-31', 'Janeiro/2026'), now, calculos, dateBasis: 'requisicao'
+  });
+  assert.equal(porRequisicao.receivedCount, 1);
+  assert.equal(porRequisicao.periodDateBasis, 'requisicao');
+  assert.equal(porRequisicao.calculations.createdPeriod, 0, 'cálculo mantém sua própria data de cadastro');
+  assert.equal(porRequisicao.calculations.concludedPeriod, 0, 'cálculo mantém sua própria data de conclusão');
+
+  const porCriacao = domain.buildDemandAnalytics(demandas, {
+    period: period('2026-02-01', '2026-02-28', 'Fevereiro/2026'), now, calculos, dateBasis: 'criacao'
+  });
+  assert.equal(porCriacao.receivedCount, 1);
+  assert.equal(porCriacao.periodDateBasis, 'criacao');
+  assert.equal(porCriacao.claimantsDistinct, 1);
+  assert.deepEqual(porCriacao.series.received, [1]);
+  assert.equal(porCriacao.calculations.createdPeriod, 1);
+  assert.equal(porCriacao.calculations.concludedPeriod, 0);
+
+  const porConclusao = domain.buildDemandAnalytics(demandas, {
+    period: period('2026-03-01', '2026-03-31', 'Março/2026'), now, calculos, dateBasis: 'conclusao'
+  });
+  assert.equal(porConclusao.receivedCount, 1);
+  assert.equal(porConclusao.concludedCount, 1);
+  assert.equal(porConclusao.periodDateBasis, 'conclusao');
+  assert.deepEqual(porConclusao.series.received, [1]);
+  assert.equal(porConclusao.calculations.concludedPeriod, 1);
+
+  assert.equal(domain.normalizePeriodDateBasis('invalida'), 'requisicao');
+  assert.equal(domain.demandPeriodDate(demandas[0], 'criacao'), '2026-02-10');
+  assert.equal(domain.demandPeriodDate(demandas[0], 'conclusao'), '2026-03-10');
+});
+
 test('backup v6 valida conclusões, itens e snapshots sem aceitar vínculos cruzados', () => {
   const aggregate = domain.normalizeDemandAggregate(baseAggregate());
   const calculosFechados = aggregate.calculos.map(c => ({

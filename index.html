@@ -1967,7 +1967,23 @@
       }
     }
 
+    .report-collapsible.is-collapsed {
+      display: none
+    }
+
+    .report-collapse-btn {
+      white-space: nowrap
+    }
+
     @media print {
+      .report-collapsible.is-collapsed {
+        display: block !important
+      }
+
+      .report-collapse-btn {
+        display: none !important
+      }
+
       body.dls-printing-report {
         background: #fff !important;
         color: #111 !important
@@ -2074,6 +2090,7 @@
     <div class="sidebar-section">
       <div class="sidebar-label">Principal</div>
       <div class="nav-item active" onclick="showPage('dashboard')"><i class="fas fa-chart-pie"></i> Dashboard</div>
+      <div class="nav-item" onclick="showPage('ranking')"><i class="fas fa-trophy"></i> Ranking</div>
       <div class="nav-item" onclick="showPage('demandas')"><i class="fas fa-tasks"></i> Demandas<span
           class="nav-badge warn" id="badgeDemandas">0</span></div>
       <div class="nav-item" onclick="showPage('kanban')"><i class="fas fa-columns"></i> Kanban</div>
@@ -2272,6 +2289,7 @@
               </select>
               <input type="date" class="form-input" id="rankingInicio" style="width:126px;padding:5px 8px" onchange="marcarRankingPersonalizado()" aria-label="Início do ranking">
               <input type="date" class="form-input" id="rankingFim" style="width:126px;padding:5px 8px" onchange="marcarRankingPersonalizado()" aria-label="Fim do ranking">
+              <button class="btn btn-ghost btn-sm" type="button" onclick="showPage('ranking')" title="Abrir o ranking completo, com todos os calculistas">Ranking completo <i class="fas fa-arrow-right"></i></button>
             </div>
           </div>
           <div class="text-xs text-muted" id="rankingPeriodoLabel" style="padding:0 14px 4px">Padrão: mês atual · total histórico sempre exibido.</div>
@@ -2310,6 +2328,40 @@
             <tbody id="recentDemandas"></tbody>
           </table>
         </div>
+      </div>
+    </div>
+
+    <!-- ===== RANKING ===== -->
+    <div class="page" id="page-ranking">
+      <div class="sec-header mb20" style="align-items:flex-end">
+        <div>
+          <div class="sec-title"><i class="fas fa-trophy" style="color:var(--amber);margin-right:8px"></i>Ranking de Calculistas</div>
+          <div class="text-sm text-muted">Ranking real com toda a concorrência. Esta página exibe somente o ranking; os demais indicadores do dashboard continuam restritos à visão de cada perfil.</div>
+        </div>
+        <div class="sec-actions" style="align-items:center;gap:8px;flex-wrap:wrap">
+          <label for="rankingPagePeriodo" class="text-xs text-muted">Período</label>
+          <select class="form-select" id="rankingPagePeriodo" style="width:160px;padding:6px 10px" onchange="aplicarPresetRankingPage(this.value)" aria-label="Período do ranking completo">
+            <option value="mes_atual" selected>Mês atual</option>
+            <option value="mes_anterior">Mês anterior</option>
+            <option value="ultimos_30">Últimos 30 dias</option>
+            <option value="trimestre_atual">Trimestre atual</option>
+            <option value="ano_atual">Ano atual</option>
+            <option value="todo">Todo o período</option>
+            <option value="personalizado">Personalizado</option>
+          </select>
+          <input type="date" class="form-input" id="rankingPageInicio" style="width:140px;padding:6px 10px" onchange="marcarRankingPagePersonalizado()" aria-label="Início do ranking completo">
+          <input type="date" class="form-input" id="rankingPageFim" style="width:140px;padding:6px 10px" onchange="marcarRankingPagePersonalizado()" aria-label="Fim do ranking completo">
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px">
+          <span class="card-title"><i class="fas fa-trophy" style="color:var(--amber);margin-right:6px"></i>Concorrência completa — cálculos concluídos</span>
+          <span class="text-xs text-muted" id="rankingPageResumo"></span>
+        </div>
+        <div class="text-xs text-muted" id="rankingPageLabel" style="padding:0 14px 4px">Padrão: mês atual · total histórico sempre exibido.</div>
+        <div id="rankingPageList"></div>
+        <div class="chart-container" style="height:220px;margin-top:8px"><canvas id="chartRankingPage"></canvas></div>
+        <div class="text-xs text-muted" style="padding:0 14px 12px">O ranking usa o crédito congelado do executor e não expõe os demais dados operacionais do dashboard.</div>
       </div>
     </div>
 
@@ -2571,6 +2623,11 @@
             <option value="calculos" selected>Cálculos (padrão)</option>
             <option value="demandas">Demandas (opcional)</option>
           </select>
+          <select class="form-select" id="relBasePeriodo" style="width:230px;padding:6px 10px" onchange="renderRelatorios()" aria-label="Data base do período do relatório" title="A base seleciona as demandas do período; cálculos mantêm suas próprias datas de cadastro e conclusão. Requisição usa a criação quando a data de requisição está ausente.">
+            <option value="requisicao" selected>Base: data de requisição</option>
+            <option value="criacao">Base: criação da demanda</option>
+            <option value="conclusao">Base: conclusão (demanda/cálculos)</option>
+          </select>
           <select class="form-select" id="relPeriodoPreset" style="width:150px;padding:6px 10px" onchange="aplicarPresetRelatorio(this.value)">
             <option value="todo">Todo o período</option>
             <option value="mes_atual">Mês atual</option>
@@ -2688,36 +2745,47 @@
         <div class="text-xs text-muted" id="relCalcTableNote" style="margin-top:4px">Cada cálculo é contado uma única vez pelo crédito congelado do executor; subtotais por calculista não devem ser somados.</div>
       </div>
       <div class="card" style="margin-top:16px">
-        <div class="card-header">
-          <span class="card-title">Reclamantes/beneficiários vinculados às demandas recebidas no período</span>
-          <span class="text-xs text-muted" id="relReclamantesResumo"></span>
+        <div class="card-header" style="flex-wrap:wrap;gap:8px">
+          <span class="card-title" id="relReclamantesTitulo">Reclamantes/beneficiários vinculados às demandas recebidas no período</span>
+          <div class="flex gap8" style="align-items:center">
+            <span class="text-xs text-muted" id="relReclamantesResumo"></span>
+            <button class="btn btn-ghost btn-sm report-collapse-btn" type="button" data-collapse-target="relReclamantesCollapse" aria-expanded="false" aria-controls="relReclamantesCollapse" onclick="toggleReportCollapse('relReclamantesCollapse')" title="Expandir ou recolher os reclamantes"><i class="fas fa-chevron-down"></i> Expandir</button>
+          </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap report-collapsible is-collapsed" id="relReclamantesCollapse">
           <table>
-            <thead><tr><th>Demanda</th><th>Reclamante/beneficiário</th><th>Cliente</th><th>Modalidade</th><th>Status da demanda</th><th>Recebida em</th></tr></thead>
+            <thead><tr><th>Demanda</th><th>Reclamante/beneficiário</th><th>Cliente</th><th>Modalidade</th><th>Status da demanda</th><th id="relReclamantesDataHead">Recebida em</th></tr></thead>
             <tbody id="relReclamantesTable"></tbody>
           </table>
         </div>
       </div>
       <div class="card" style="margin-top:16px">
-        <div class="card-header">
+        <div class="card-header" style="flex-wrap:wrap;gap:8px">
           <span class="card-title">Conclusões e impugnações no período</span>
-          <span class="text-xs text-muted" id="relConclusoesResumo"></span>
+          <div class="flex gap8" style="align-items:center">
+            <span class="text-xs text-muted" id="relConclusoesResumo"></span>
+            <button class="btn btn-ghost btn-sm report-collapse-btn" type="button" data-collapse-target="relConclusoesCollapse" aria-expanded="false" aria-controls="relConclusoesCollapse" onclick="toggleReportCollapse('relConclusoesCollapse')" title="Expandir ou recolher as conclusões"><i class="fas fa-chevron-down"></i> Expandir</button>
+          </div>
         </div>
-        <div class="table-wrap">
+        <div class="table-wrap report-collapsible is-collapsed" id="relConclusoesCollapse">
           <table>
             <thead><tr><th>Demanda</th><th>Classificação</th><th>Concluída em</th><th>Versão</th><th>Situação</th><th>Itens de impugnação</th></tr></thead>
             <tbody id="relConclusoesTable"></tbody>
           </table>
         </div>
-        <div class="card-header" style="margin-top:14px"><span class="card-title">Comparações financeiras congeladas</span></div>
-        <div class="table-wrap">
-          <table>
-            <thead><tr><th>Demanda</th><th>Vínculo / snapshot</th><th>Rubrica</th><th>Valor DLS</th><th>Outra parte</th><th>Diferença assinada</th><th>Diferença absoluta</th></tr></thead>
-            <tbody id="relImpugnacaoTable"></tbody>
-          </table>
+        <div class="card-header" style="margin-top:14px;flex-wrap:wrap;gap:8px">
+          <span class="card-title">Comparações financeiras congeladas</span>
+          <button class="btn btn-ghost btn-sm report-collapse-btn" type="button" data-collapse-target="relImpugnacaoCollapse" aria-expanded="false" aria-controls="relImpugnacaoCollapse" onclick="toggleReportCollapse('relImpugnacaoCollapse')" title="Expandir ou recolher as comparações financeiras"><i class="fas fa-chevron-down"></i> Expandir</button>
         </div>
-        <div class="text-xs text-muted" style="margin-top:6px">Valores de impugnação são exibidos por item e por versão; o sistema não soma rubricas incompatíveis.</div>
+        <div class="report-collapsible is-collapsed" id="relImpugnacaoCollapse">
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Demanda</th><th>Vínculo / snapshot</th><th>Rubrica</th><th>Valor DLS</th><th>Outra parte</th><th>Diferença assinada</th><th>Diferença absoluta</th></tr></thead>
+              <tbody id="relImpugnacaoTable"></tbody>
+            </table>
+          </div>
+          <div class="text-xs text-muted" style="margin-top:6px">Valores de impugnação são exibidos por item e por versão; o sistema não soma rubricas incompatíveis.</div>
+        </div>
       </div>
       <div class="card" style="margin-top:16px;display:none" id="prodDemandasCard" data-report-view="demandas">
         <div class="card-header">
@@ -2774,7 +2842,7 @@
             <button class="btn btn-ghost btn-sm" onclick="exportarProducaoCalculos()" title="Exportar os cálculos no mesmo padrão da aba Relatórios, com logotipo DLS"><i class="fas fa-file-excel"></i> Exportar cálculos</button>
           </div>
         </div>
-        <div class="text-xs text-muted mb12">Esta seção conta cálculos jurídicos, não demandas. Um cálculo pertence ao executor creditado na conclusão e é contado uma única vez.</div>
+        <div class="text-xs text-muted mb12">Esta seção conta cálculos jurídicos, não demandas. Um cálculo pertence ao executor creditado na conclusão e é contado uma única vez. O recorte usa sempre a data de conclusão do cálculo, independentemente da base escolhida para as demandas.</div>
         <div class="grid-4 mb16" id="calcProdKpis"></div>
         <div class="table-wrap">
           <table>
@@ -5539,7 +5607,7 @@
     // ============================================================
     const ACCESS = {
       admin: {
-        'dashboard.view': true, 'demandas.view': true, 'demandas.manage': true,
+        'dashboard.view': true, 'ranking.view': true, 'demandas.view': true, 'demandas.manage': true,
         'demandas.entregar': true, 'calculos.concluir': true,
         'calculistas.view': true, 'calculistas.manage': true,
         'clientes.view': true, 'clientes.manage': true,
@@ -5549,7 +5617,7 @@
         'auditoria.view': true, 'settings.view': true, 'settings.manage': true, 'users.manage': true
       },
       user: {
-        'dashboard.view': true, 'demandas.view': true,
+        'dashboard.view': true, 'ranking.view': true, 'demandas.view': true,
         'demandas.entregar': true, 'calculos.concluir': true,
         'prazos.view': true, 'kanban.view': true, 'calendario.view': true,
         'reunioes.view': true
@@ -5558,6 +5626,7 @@
 
     const PAGE_ACCESS = {
       dashboard: 'dashboard.view',
+      ranking: 'ranking.view',
       demandas: 'demandas.view',
       kanban: 'kanban.view',
       calendario: 'calendario.view',
@@ -6280,7 +6349,7 @@
     // ============================================================
     //  NAVIGATION
     // ============================================================
-    const PAGE_TITLES = { dashboard: 'Dashboard Executivo', demandas: 'Gestão de Demandas', kanban: 'Painel Kanban', calendario: 'Agenda Operacional', prazos: 'Prazos & SLA', reunioes: 'Reuniões', calculistas: 'Calculistas', clientes: 'Clientes', relatorios: 'Relatórios', auditoria: 'Auditoria', configuracoes: 'Configurações' };
+    const PAGE_TITLES = { dashboard: 'Dashboard Executivo', ranking: 'Ranking de Calculistas', demandas: 'Gestão de Demandas', kanban: 'Painel Kanban', calendario: 'Agenda Operacional', prazos: 'Prazos & SLA', reunioes: 'Reuniões', calculistas: 'Calculistas', clientes: 'Clientes', relatorios: 'Relatórios', auditoria: 'Auditoria', configuracoes: 'Configurações' };
     let currentFilter = 'todas';
 
     function showPage(id) {
@@ -6296,6 +6365,7 @@
         document.querySelectorAll('.nav-item').forEach(n => { if (n.getAttribute('onclick') && n.getAttribute('onclick').includes("'" + id + "'")) n.classList.add('active'); });
         document.getElementById('headerTitle').textContent = PAGE_TITLES[id] || id;
         if (id === 'dashboard') renderDashboard();
+        if (id === 'ranking') renderRankingPage();
         if (id === 'demandas') renderDemandasPage();
         if (id === 'calculistas') renderCalculistas();
         if (id === 'clientes') renderClientes();
@@ -9178,29 +9248,37 @@
       return select && select.value === 'demandas' ? 'demandas' : 'calculos';
     }
 
-    function _rankingPeriodo() {
+    function _rankingPeriodoFrom(presetId, inicioId, fimId) {
       const domain = window.DLSDomain;
-      const preset = (document.getElementById('rankingPeriodo') || {}).value || 'mes_atual';
-      const from = (document.getElementById('rankingInicio') || {}).value || '';
-      const to = (document.getElementById('rankingFim') || {}).value || '';
+      const preset = (document.getElementById(presetId) || {}).value || 'mes_atual';
+      const from = (document.getElementById(inicioId) || {}).value || '';
+      const to = (document.getElementById(fimId) || {}).value || '';
       if (!domain) return { preset: 'mes_atual', from: '', to: '', label: 'Mês atual', error: '' };
       const period = preset === 'personalizado'
         ? domain.periodRange('personalizado', undefined, from, to, new Date())
         : domain.periodRange(preset, undefined, undefined, undefined, new Date());
       if (preset !== 'personalizado') {
-        const inicio = document.getElementById('rankingInicio');
-        const fim = document.getElementById('rankingFim');
+        const inicio = document.getElementById(inicioId);
+        const fim = document.getElementById(fimId);
         if (inicio && period.from) inicio.value = period.from;
         if (fim && period.to) fim.value = period.to;
       }
       return period;
     }
 
-    function aplicarPresetRanking(preset) {
+    function _rankingPeriodo() {
+      return _rankingPeriodoFrom('rankingPeriodo', 'rankingInicio', 'rankingFim');
+    }
+
+    function _rankingPagePeriodo() {
+      return _rankingPeriodoFrom('rankingPagePeriodo', 'rankingPageInicio', 'rankingPageFim');
+    }
+
+    function _aplicarPresetRankingFrom(presetId, inicioId, fimId, preset, rerender) {
       const domain = window.DLSDomain;
-      const inicio = document.getElementById('rankingInicio');
-      const fim = document.getElementById('rankingFim');
-      const sel = document.getElementById('rankingPeriodo');
+      const inicio = document.getElementById(inicioId);
+      const fim = document.getElementById(fimId);
+      const sel = document.getElementById(presetId);
       if (domain && inicio && fim) {
         if (preset === 'todo') {
           inicio.value = '';
@@ -9212,13 +9290,27 @@
         }
       }
       if (sel && sel.value !== preset) sel.value = preset;
-      renderDashboard();
+      if (typeof rerender === 'function') rerender();
+    }
+
+    function aplicarPresetRanking(preset) {
+      _aplicarPresetRankingFrom('rankingPeriodo', 'rankingInicio', 'rankingFim', preset, renderDashboard);
     }
 
     function marcarRankingPersonalizado() {
       const select = document.getElementById('rankingPeriodo');
       if (select) select.value = 'personalizado';
       renderDashboard();
+    }
+
+    function aplicarPresetRankingPage(preset) {
+      _aplicarPresetRankingFrom('rankingPagePeriodo', 'rankingPageInicio', 'rankingPageFim', preset, renderRankingPage);
+    }
+
+    function marcarRankingPagePersonalizado() {
+      const select = document.getElementById('rankingPagePeriodo');
+      if (select) select.value = 'personalizado';
+      renderRankingPage();
     }
 
     function abrirCriticosDashboard() {
@@ -9262,6 +9354,8 @@
       const period = _dashboardPeriodo();
       const unidadeSel = document.getElementById('relUnidade');
       if (unidadeSel) unidadeSel.value = unidade === 'demandas' ? 'demandas' : 'calculos';
+      const baseSel = document.getElementById('relBasePeriodo');
+      if (baseSel) baseSel.value = 'requisicao';
       const preset = document.getElementById('relPeriodoPreset');
       const inicio = document.getElementById('relPeriodoInicio');
       const fim = document.getElementById('relPeriodoFim');
@@ -9280,6 +9374,109 @@
           if (el && el.scrollIntoView) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
         }, 80);
       }
+    }
+
+    function _rankingData(scopeAll) {
+      const demandas = scopeAll ? DB.getAllDemandas() : DB.getDemandas();
+      const demandasById = {};
+      demandas.forEach(d => { demandasById[d.id] = d; });
+      const visibleIds = new Set(demandas.map(d => String(d.id)));
+      const calculos = DB.getAllCalculos()
+        .map(c => ({ ...c, demandaId: c.demandaId || c.demanda_id || (c.demanda && c.demanda.id) }))
+        .filter(c => visibleIds.has(String(c.demandaId || '')));
+      return { demandas, demandasById, calculos };
+    }
+
+    function _rankingRowsFor(period, data) {
+      const domain = window.DLSDomain;
+      const calcs = DB.getCalculistas();
+      const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
+      const hojeP = hojeLocal();
+      const ctx = data || _rankingData(true);
+      return calcs.map(c => {
+        let m = null;
+        if (domain && calcDisponivel && period && !period.error) {
+          try {
+            m = domain.calculationMetricsFor(ctx.calculos, {
+              calculistaId: c.id,
+              today: hojeP,
+              from: period.from,
+              to: period.to,
+              now: new Date(),
+              demandasById: ctx.demandasById
+            });
+          } catch (err) {
+            m = null;
+          }
+        }
+        return { c, m };
+      }).sort((a, b) => {
+        const ap = a.m ? a.m.concludedPeriod : 0;
+        const bp = b.m ? b.m.concludedPeriod : 0;
+        if (bp !== ap) return bp - ap;
+        const at = a.m ? a.m.totalHistory : 0;
+        const bt = b.m ? b.m.totalHistory : 0;
+        if (bt !== at) return bt - at;
+        return String(a.c.nome || '').localeCompare(String(b.c.nome || ''), 'pt-BR');
+      });
+    }
+
+    function _rankingListHtml(rows, options) {
+      const opts = options || {};
+      const medals = ['🥇', '🥈', '🥉'];
+      const clickable = opts.clickable === true;
+      const erroCalculosRanking = opts.erroCalculosRanking === true;
+      if (!rows.length) {
+        return '<div class="empty-state"><i class="fas fa-users"></i><p>Nenhum calculista cadastrado.</p></div>';
+      }
+      return rows.map(({ c, m }, i) => {
+        const score = m ? m.concludedPeriod : null;
+        const totalHist = m ? m.totalHistory : 0;
+        const open = m ? m.assignedOpen : 0;
+        const semData = m ? m.historyWithoutDate : 0;
+        const medal = score > 0 ? (medals[i] || i + 1) : (i + 1);
+        const meta = m
+          ? `Total histórico: ${totalHist} cálculo(s) · Em aberto: ${open}${semData ? ` · ${semData} sem data*` : ''}`
+          : (erroCalculosRanking ? 'cálculos indisponíveis' : '—');
+        const action = clickable
+          ? ` style="cursor:pointer" onclick="abrirProducaoCalculista(${dlsJsArg(c.id)})" title="Abrir produção de cálculos deste calculista"`
+          : '';
+        return `
+    <div class="rank-item"${action}>
+      <div class="rank-num ${i === 0 && score > 0 ? 'gold' : ''}">${medal}</div>
+      <div class="avatar ${avatarClass(i)}" style="width:30px;height:30px;font-size:11px">${dlsEsc(initials(c.nome))}</div>
+      <div class="rank-info"><div class="rank-name">${dlsEsc(String(c.nome || '').split(' ').slice(0, 2).join(' '))}</div><div class="rank-meta">${dlsEsc(meta)}</div></div>
+      <div class="rank-score" title="${m ? 'Cálculos concluídos no período do ranking' : 'Cálculos indisponíveis'}">${m ? score : '—'}</div>
+    </div>`;
+      }).join('');
+    }
+
+    function renderRankingPage() {
+      const listEl = document.getElementById('rankingPageList');
+      if (!listEl) return;
+      const period = _rankingPagePeriodo();
+      const data = _rankingData(true);
+      const rows = _rankingRowsFor(period, data);
+      const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
+      const erroCalculosRanking = DB.hasColetivas() && !!DB._coletivasLoadError;
+      const label = document.getElementById('rankingPageLabel');
+      if (label) {
+        label.textContent = period.error
+          ? `Período inválido: ${period.error}`
+          : !calcDisponivel
+            ? 'Ranking sem pontuação: cálculos indisponíveis (migração v5 não aplicada ou falha de carga).'
+            : `Ranking por cálculos concluídos · ${period.label} · total histórico sempre exibido.`;
+      }
+      const resumo = document.getElementById('rankingPageResumo');
+      if (resumo) {
+        const totalPeriodo = rows.reduce((sum, r) => sum + (r.m ? r.m.concludedPeriod : 0), 0);
+        const totalHist = rows.reduce((sum, r) => sum + (r.m ? r.m.totalHistory : 0), 0);
+        resumo.textContent = `${rows.length} calculista(s) · ${totalPeriodo} cálculo(s) concluído(s) no período · ${totalHist} no histórico`;
+      }
+      listEl.innerHTML = period.error
+        ? `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>${dlsEsc(period.error)}</p></div>`
+        : _rankingListHtml(rows, { clickable: false, erroCalculosRanking });
+      buildChartExecutor(null, rows, 'chartRankingPage', 'chartRankingPageInstance');
     }
 
     function renderDashboard() {
@@ -9499,64 +9696,22 @@
           }).join('');
         }
       }
-      // Ranking de cálculos: a contagem reinicia no período escolhido (mês
-      // atual por padrão) e o total histórico permanece visível na linha.
-      const medals = ['🥇', '🥈', '🥉'];
+      // Ranking de cálculos: concorrência completa para todos os perfis.
+      // A contagem reinicia no período escolhido (mês atual por padrão) e o
+      // total histórico permanece visível na linha. O restante do dashboard
+      // continua respeitando o escopo de demandas do usuário.
+      const rankingRows = _rankingRowsFor(rankingPeriod, _rankingData(true));
       const erroCalculosRanking = DB.hasColetivas() && !!DB._coletivasLoadError;
-      const rankingRows = calcs.map(c => {
-        let m = null;
-        if (domain && calcDisponivel && !rankingPeriod.error) {
-          try {
-            m = domain.calculationMetricsFor(calcVisible, {
-              calculistaId: c.id,
-              today: hojeP,
-              from: rankingPeriod.from,
-              to: rankingPeriod.to,
-              now: new Date(),
-              demandasById
-            });
-          } catch (err) {
-            m = null;
-          }
-        }
-        return { c, m };
-      }).sort((a, b) => {
-        const ap = a.m ? a.m.concludedPeriod : 0;
-        const bp = b.m ? b.m.concludedPeriod : 0;
-        if (bp !== ap) return bp - ap;
-        const at = a.m ? a.m.totalHistory : 0;
-        const bt = b.m ? b.m.totalHistory : 0;
-        if (bt !== at) return bt - at;
-        return String(a.c.nome || '').localeCompare(String(b.c.nome || ''), 'pt-BR');
-      });
       const rankingPeriodoLabel = document.getElementById('rankingPeriodoLabel');
       if (rankingPeriodoLabel) {
         rankingPeriodoLabel.textContent = rankingPeriod.error
           ? `Período inválido: ${rankingPeriod.error}`
-          : `Ranking por cálculos concluídos · ${rankingPeriod.label} · total histórico sempre exibido.`;
+          : `Ranking global por cálculos concluídos · ${rankingPeriod.label} · total histórico sempre exibido.`;
       }
       const rankingListEl = document.getElementById('rankingList');
       rankingListEl.innerHTML = rankingPeriod.error
         ? `<div class="empty-state"><i class="fas fa-triangle-exclamation"></i><p>${dlsEsc(rankingPeriod.error)}</p></div>`
-        : rankingRows.length
-        ? rankingRows.map(({ c, m }, i) => {
-          const score = m ? m.concludedPeriod : null;
-          const totalHist = m ? m.totalHistory : 0;
-          const open = m ? m.assignedOpen : 0;
-          const semData = m ? m.historyWithoutDate : 0;
-          const medal = score > 0 ? (medals[i] || i + 1) : (i + 1);
-          const meta = m
-            ? `Total histórico: ${totalHist} cálculo(s) · Em aberto: ${open}${semData ? ` · ${semData} sem data*` : ''}`
-            : (erroCalculosRanking ? 'cálculos indisponíveis' : '—');
-          return `
-    <div class="rank-item" style="cursor:pointer" onclick="abrirProducaoCalculista(${dlsJsArg(c.id)})" title="Abrir produção de cálculos deste calculista">
-      <div class="rank-num ${i === 0 && score > 0 ? 'gold' : ''}">${medal}</div>
-      <div class="avatar ${avatarClass(calcs.indexOf(c))}" style="width:30px;height:30px;font-size:11px">${dlsEsc(initials(c.nome))}</div>
-      <div class="rank-info"><div class="rank-name">${dlsEsc(String(c.nome || '').split(' ').slice(0, 2).join(' '))}</div><div class="rank-meta">${dlsEsc(meta)}</div></div>
-      <div class="rank-score" title="${m ? 'Cálculos concluídos no período do ranking' : 'Cálculos indisponíveis'}">${m ? score : '—'}</div>
-    </div>`;
-        }).join('')
-        : '<div class="empty-state"><i class="fas fa-users"></i><p>Nenhum calculista cadastrado.</p></div>';
+        : _rankingListHtml(rankingRows, { clickable: AUTH.has(PAGE_ACCESS.relatorios), erroCalculosRanking });
       // Recent demands: usa a data de recebimento persistida e não mistura
       // com a data de conclusão.
       const recent = [...(analytics ? analytics.received : demandas)]
@@ -9796,6 +9951,79 @@
     // ============================================================
     //  RELATÓRIOS
     // ============================================================
+    function _syncReportCollapseButton(targetId) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      const btn = document.querySelector(`[data-collapse-target="${targetId}"]`);
+      if (!btn) return;
+      const collapsed = el.classList.contains('is-collapsed');
+      btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+      btn.innerHTML = collapsed
+        ? '<i class="fas fa-chevron-down"></i> Expandir'
+        : '<i class="fas fa-chevron-up"></i> Recolher';
+    }
+
+    function toggleReportCollapse(targetId) {
+      const el = document.getElementById(targetId);
+      if (!el) return;
+      el.classList.toggle('is-collapsed');
+      _syncReportCollapseButton(targetId);
+    }
+
+    function _relatorioBasePeriodo() {
+      const domain = window.DLSDomain;
+      const value = (document.getElementById('relBasePeriodo') || {}).value || 'requisicao';
+      return domain && domain.normalizePeriodDateBasis
+        ? domain.normalizePeriodDateBasis(value)
+        : (['requisicao', 'criacao', 'conclusao'].includes(value) ? value : 'requisicao');
+    }
+
+    function _relatorioBaseInfo() {
+      const base = _relatorioBasePeriodo();
+      const infos = {
+        requisicao: {
+          label: 'Data de requisição',
+          kpi: 'Recebidas no período',
+          participle: 'recebida(s)',
+          tableTitle: 'Reclamantes/beneficiários vinculados às demandas recebidas no período',
+          dateHead: 'Recebida em',
+          typeTitle: 'Por tipo principal (recebidas no período)',
+          typeEmpty: 'Sem demandas recebidas no período.',
+          empty: 'Nenhum reclamante vinculado às demandas recebidas no período.',
+          claimantsFooter: 'Registros distintos nas demandas recebidas',
+          noDate: 'sem data de recebimento',
+          excelParticiple: 'recebidas'
+        },
+        criacao: {
+          label: 'Data de criação da demanda',
+          kpi: 'Criadas no período',
+          participle: 'criada(s)',
+          tableTitle: 'Reclamantes/beneficiários vinculados às demandas criadas no período',
+          dateHead: 'Criada em',
+          typeTitle: 'Por tipo principal (criadas no período)',
+          typeEmpty: 'Sem demandas criadas no período.',
+          empty: 'Nenhum reclamante vinculado às demandas criadas no período.',
+          claimantsFooter: 'Registros distintos nas demandas criadas',
+          noDate: 'sem data de criação',
+          excelParticiple: 'criadas'
+        },
+        conclusao: {
+          label: 'Data de conclusão (demanda/cálculos)',
+          kpi: 'Demandas com conclusão no período',
+          participle: 'concluída(s)',
+          tableTitle: 'Reclamantes/beneficiários vinculados às demandas concluídas no período',
+          dateHead: 'Concluída em',
+          typeTitle: 'Por tipo principal (concluídas no período)',
+          typeEmpty: 'Sem demandas concluídas no período.',
+          empty: 'Nenhum reclamante vinculado às demandas concluídas no período.',
+          claimantsFooter: 'Registros distintos nas demandas concluídas',
+          noDate: 'sem data de conclusão',
+          excelParticiple: 'concluidas'
+        }
+      };
+      return infos[base] || infos.requisicao;
+    }
+
     function _relatorioUnidade() {
       const select = document.getElementById('relUnidade');
       return select && select.value === 'demandas' ? 'demandas' : 'calculos';
@@ -9847,6 +10075,8 @@
       // por cálculo), não a um período arbitrário de "todo o histórico".
       const unidade = document.getElementById('relUnidade');
       if (unidade) unidade.value = 'calculos';
+      const basePeriodo = document.getElementById('relBasePeriodo');
+      if (basePeriodo) basePeriodo.value = 'requisicao';
       const preset = document.getElementById('relPeriodoPreset');
       if (preset) preset.value = 'mes_atual';
       const period = window.DLSDomain
@@ -9903,6 +10133,8 @@
       const calcs = DB.get(DB.KEY_CALCULISTAS);
       const period = _relatorioPeriodo();
       const unidade = _relatorioUnidade();
+      const basePeriodo = _relatorioBasePeriodo();
+      const baseInfo = _relatorioBaseInfo();
       const calcDisponivel = DB.hasColetivas() && !DB._coletivasLoadError;
       _relatorioPreencherFiltros(base, calcs, DB.get(DB.KEY_CLIENTES));
       const status = (document.getElementById('relFiltroStatus') || {}).value || '';
@@ -9942,6 +10174,7 @@
         calcStatus,
         conclusionType,
         search,
+        dateBasis: basePeriodo,
         calculos: calculosBase
       });
       const resumo = document.getElementById('relFiltroResumo');
@@ -9951,8 +10184,8 @@
           ? 'Cálculos indisponíveis (migração v5 não aplicada ou falha de carga)'
           : `${analytics.calculations.createdPeriod} cálculo(s) cadastrado(s) · ${analytics.calculations.concludedPeriod} concluído(s)`;
         resumo.textContent = unidade === 'calculos'
-          ? `${calcTxt} após filtros · ${period.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`
-          : `${analytics.totalSelected} demanda(s) após filtros · ${period.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`;
+          ? `${calcTxt} após filtros · ${period.label} · Base: ${baseInfo.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`
+          : `${analytics.totalSelected} demanda(s) após filtros · ${period.label} · Base: ${baseInfo.label}${filtrosAtivos ? ` · ${filtrosAtivos} filtro(s)` : ''}${period.error ? ' · ' + period.error : ''}`;
       }
       if (period.error) {
         document.getElementById('relatorioKpis').innerHTML = `<div class="metric-card danger" style="grid-column:1/-1"><span class="metric-label">Período inválido</span><div class="text-sm text-muted mt4">${dlsEsc(period.error)}</div></div>`;
@@ -9993,9 +10226,9 @@
         kpiRel('Cálculos sem data de conclusão', calcSemData, 'Crédito histórico sem data confiável', 'warning', 'color:var(--amber)')
       ].join('');
       const kpiDemandas = [
-        kpiRel('Recebidas no período', analytics.receivedCount, `${analytics.receivedWithoutDate} sem data de recebimento`, 'info'),
-        kpiRel('Individuais / Coletivas', `${analytics.individualReceived} / ${analytics.collectiveReceived}`, 'Unidade: demanda principal', ''),
-        kpiRel('Reclamantes vinculados', analytics.claimantsDistinct, 'Registros distintos nas demandas recebidas', ''),
+        kpiRel(baseInfo.kpi, analytics.receivedCount, `${analytics.receivedWithoutDate} ${baseInfo.noDate}`, 'info'),
+        kpiRel('Individuais / Coletivas', `${analytics.individualReceived} / ${analytics.collectiveReceived}`, `Unidade: demanda principal · base: ${baseInfo.label}`, ''),
+        kpiRel('Reclamantes vinculados', analytics.claimantsDistinct, baseInfo.claimantsFooter, ''),
         kpiRel('Concluídas no período', analytics.concludedCount, `${semData} entrega(s) legada(s) sem data`, 'success', 'color:var(--success-light)'),
         kpiRel('Cálculos cadastrados', calcCriados, 'Criados no período · unidade: cálculo', ''),
         kpiRel('Cálculos concluídos', calcPeriodo, `Crédito congelado${analytics.calculations.historyWithoutDate ? ' · ' + analytics.calculations.historyWithoutDate + ' sem data' : ''}`, ''),
@@ -10057,7 +10290,7 @@
         const secaoLabel = unidade === 'calculos'
           ? (calcDisponivel ? 'Indicador principal: cálculos' : 'Cálculos indisponíveis')
           : 'Visão opcional: demandas';
-        resumoSecoes.textContent = `${secaoLabel} · ${period.label} · ${filtrosTxt}`;
+        resumoSecoes.textContent = `${secaoLabel} · ${period.label} · Base: ${baseInfo.label} · ${filtrosTxt}`;
       }
       const demandasResumo = document.getElementById('relDemandasResumo');
       if (demandasResumo) {
@@ -10068,10 +10301,10 @@
           .join('') || '<div class="text-xs text-muted">Sem demandas nos filtros.</div>';
         const tiposLinhas = Object.entries(analytics.typeCounts).sort((a, b) => b[1] - a[1]).slice(0, 8)
           .map(([label, q]) => `<div class="flex-center" style="justify-content:space-between;padding:3px 0"><span>${dlsEsc(label)}</span><strong>${q}</strong></div>`)
-          .join('') || '<div class="text-xs text-muted">Sem demandas recebidas no período.</div>';
-        demandasResumo.innerHTML = `<div class="text-xs text-muted" style="margin-bottom:6px">DEMANDAS (opcional) · ${analytics.receivedCount} recebida(s) · ${analytics.concludedCount} concluída(s) · ${analytics.openCount} aberta(s) · ${analytics.overdueCount} atrasada(s) agora</div>
+          .join('') || `<div class="text-xs text-muted">${dlsEsc(baseInfo.typeEmpty)}</div>`;
+        demandasResumo.innerHTML = `<div class="text-xs text-muted" style="margin-bottom:6px">DEMANDAS (opcional) · ${analytics.receivedCount} ${baseInfo.participle} · ${analytics.concludedCount} concluída(s) · ${analytics.openCount} aberta(s) · ${analytics.overdueCount} atrasada(s) agora · base: ${baseInfo.label}</div>
           <div class="text-xs text-muted" style="margin-bottom:4px">Por status atual</div>${statusLinhas}
-          <div class="text-xs text-muted" style="margin:10px 0 4px">Por tipo principal (recebidas no período)</div>${tiposLinhas}`;
+          <div class="text-xs text-muted" style="margin:10px 0 4px">${baseInfo.typeTitle}</div>${tiposLinhas}`;
       }
       const calculosResumo = document.getElementById('relCalculosResumo');
       if (calculosResumo) {
@@ -10102,7 +10335,12 @@
       }
 
       // Reclamantes/beneficiários: detalhamento dos vínculos das demandas
-      // recebidas no período, sem transformar a lista em contagem de demandas.
+      // selecionadas pela base de período escolhida, sem transformar a lista
+      // em contagem de demandas.
+      const reclamanteTitulo = document.getElementById('relReclamantesTitulo');
+      if (reclamanteTitulo) reclamanteTitulo.textContent = baseInfo.tableTitle;
+      const reclamanteDataHead = document.getElementById('relReclamantesDataHead');
+      if (reclamanteDataHead) reclamanteDataHead.textContent = baseInfo.dateHead;
       const reclamanteLinhas = [];
       analytics.received.forEach(d => {
         const recs = (d.reclamantes || []).slice().sort((a, b) => Number(a.ordem || 0) - Number(b.ordem || 0));
@@ -10121,9 +10359,9 @@
             <td>${dlsEsc(clienteNome(d.clienteId))}</td>
             <td>${dlsEsc(d.modalidade === 'coletiva' ? 'Coletiva' : 'Individual')}</td>
             <td>${statusBadge(domain.normalizeDemandStatus(d.status))}</td>
-            <td>${dlsEsc(fmtDateOnly(domain.demandReceivedDate(d)) || '—')}</td>
+            <td>${dlsEsc(fmtDateOnly(domain.demandPeriodDate(d, basePeriodo)) || '—')}</td>
           </tr>`).join('')
-        : '<tr><td colspan="6"><div class="empty-state"><i class="fas fa-users"></i><p>Nenhum reclamante vinculado às demandas recebidas no período.</p></div></td></tr>';
+        : `<tr><td colspan="6"><div class="empty-state"><i class="fas fa-users"></i><p>${dlsEsc(baseInfo.empty)}</p></div></td></tr>`;
 
       // Conclusões/impugnações: versões da conclusão no período, com valores
       // congelados por item. Se a v6 ainda não foi aplicada, o legado entregue
@@ -10200,6 +10438,7 @@
       if (prodDemandasCard) prodDemandasCard.style.display = unidade === 'demandas' ? '' : 'none';
       if (unidade === 'demandas') renderProducao();
       renderProducaoCalculos();
+      ['relReclamantesCollapse', 'relConclusoesCollapse', 'relImpugnacaoCollapse'].forEach(_syncReportCollapseButton);
     }
 
     let prodMes = '';
@@ -10647,11 +10886,13 @@
       const meta = document.getElementById('reportPrintMeta');
       if (meta) {
         let periodoTxt = 'Todo o período';
+        let baseTxt = 'Data de requisição';
         try {
           const period = _relatorioPeriodo();
           if (period && !period.error) periodoTxt = period.label || periodoTxt;
+          baseTxt = _relatorioBaseInfo().label;
         } catch (e) {}
-        meta.textContent = `DLS - Assessoria e Consultoria Pública e Empresarial · Gerado em ${dlsDateTimeBR(new Date())} · ${periodoTxt}`;
+        meta.textContent = `DLS - Assessoria e Consultoria Pública e Empresarial · Gerado em ${dlsDateTimeBR(new Date())} · ${periodoTxt} · Base: ${baseTxt}`;
       }
       document.body.classList.add('dls-printing-report');
       setTimeout(() => window.print(), 120);
@@ -10687,6 +10928,8 @@
         return;
       }
       const unidadeRel = _relatorioUnidade();
+      const basePeriodo = _relatorioBasePeriodo();
+      const baseInfo = _relatorioBaseInfo();
       const calcs = DB.getCalculistas();
       const demandasTodas = AUTH.isAdmin() ? DB.getAllDemandas() : DB.getDemandas();
       const demandasByIdAll = {};
@@ -10712,6 +10955,7 @@
         calcStatus: calcStatusFiltro,
         conclusionType: conclusaoFiltro,
         search: buscaFiltro,
+        dateBasis: basePeriodo,
         calculos: calculosTodos
       });
       const demandas = analitica.received;
@@ -10724,6 +10968,7 @@
       const periodoInicio = period.from || '';
       const periodoFim = period.to || '';
       const periodoLabelTxt = period.label || 'Todo o período';
+      const periodoLabelComBase = `${periodoLabelTxt} · Base: ${baseInfo.label}`;
       const hojeExp = hojeLocal();
       const clientes = DB.getClientes();
       const exportLookup = dlsExportLookup({ domain, calcs, clientes, relatedReady: DB.relatedDataReady() });
@@ -10779,7 +11024,7 @@
           header,
           rows: dataRows,
           colWidths,
-          periodLabel: periodoLabelTxt
+          periodLabel: periodoLabelComBase
         });
       }
 
@@ -10794,6 +11039,7 @@
         ['DLS - Relatorio Gerencial'],
         ['Gerado em', dlsDateTimeBR(new Date())],
         ['Periodo', periodoLabelTxt],
+        ['Base do periodo', baseInfo.label],
         ['Fuso horario', 'America/Sao_Paulo'],
         ['Filtros', filtrosTxt],
         ['Visao dos indicadores', unidadeRel === 'calculos' ? 'Calculos (principal)' : 'Demandas (opcional)'],
@@ -10814,7 +11060,7 @@
         ['Clientes cadastrados', clientes.length],
         [],
         ['DEMANDAS (opcional)', ''],
-        ['Demandas recebidas no periodo', analitica.receivedCount],
+        [`Demandas ${baseInfo.excelParticiple} no periodo`, analitica.receivedCount],
         ['Demandas concluidas no periodo', analitica.concludedCount],
         ['Entregas legadas sem data de conclusao', analitica.legacyDeliveredWithoutDate],
         ['Demandas abertas (filtros)', analitica.openCount],
@@ -10840,7 +11086,7 @@
         ['Atrasada', analitica.statusCounts.atrasada || 0],
         ['Cancelada', analitica.statusCounts.cancelada || 0],
         [],
-        ['Tipo de calculo principal (demandas recebidas no periodo)', 'Quantidade'],
+        [`Tipo de calculo principal (demandas ${baseInfo.excelParticiple} no periodo)`, 'Quantidade'],
         ...Object.entries(analitica.typeCounts).sort((a, b) => b[1] - a[1]),
         [],
         ['Tipo de conclusao (demandas concluidas no periodo)', 'Quantidade'],
@@ -10856,7 +11102,7 @@
         'Tipo de calculo cadastrado no periodo',
         'Calculos concluidos por executor no periodo',
         'Status atual das demandas (opcional)',
-        'Tipo de calculo principal (demandas recebidas no periodo)',
+        `Tipo de calculo principal (demandas ${baseInfo.excelParticiple} no periodo)`,
         'Tipo de conclusao (demandas concluidas no periodo)'
       ]);
       resumoRows.forEach((row, i) => {
@@ -11202,6 +11448,7 @@
     function userPermissionDefs() {
       return [
         ['dashboard.view', 'Ver dashboard'],
+        ['ranking.view', 'Ver ranking global'],
         ['demandas.view', 'Ver demandas'],
         ['demandas.manage', 'Criar/editar demandas'],
         ['demandas.entregar', 'Alterar status e entregar demandas'],
@@ -11230,6 +11477,7 @@
           color: 'var(--blue-light)',
           perms: [
             ['dashboard.view', 'Ver dashboard'],
+            ['ranking.view', 'Ver ranking global'],
             ['demandas.view', 'Ver demandas'],
             ['demandas.manage', 'Criar/editar demandas'],
             ['demandas.entregar', 'Alterar status e entregar demandas'],
@@ -12154,7 +12402,12 @@
           return (a && a.statusCounts[status]) || 0;
         }) : [];
         labels = domain ? domain.DEMAND_STATUSES.map(s => domain.demandStatusLabel(s)) : [];
-        if (title) title.textContent = usoPeriodo ? 'Status das demandas recebidas no período' : 'Status atual das demandas';
+        const baseLabel = a && a.periodDateBasis === 'criacao'
+          ? 'criadas'
+          : a && a.periodDateBasis === 'conclusao'
+            ? 'concluídas'
+            : 'recebidas';
+        if (title) title.textContent = usoPeriodo ? `Status das demandas ${baseLabel} no período` : 'Status atual das demandas';
       }
       window.chartStatusInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data: counts, backgroundColor: _dlsChartColors(labels.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '68%' } });
     }
@@ -12267,10 +12520,12 @@
       window.chartModalidadeInstance = new Chart(ctx, { type: 'doughnut', data: { labels, datasets: [{ data, backgroundColor: ['rgba(21,101,192,.75)', 'rgba(66,165,245,.75)'], borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, cutout: '62%' } });
     }
 
-    function buildChartExecutor(analytics, rankingRows) {
+    function buildChartExecutor(analytics, rankingRows, canvasId, instanceKey) {
       if (!window.Chart) return;
-      if (window.chartExecutorInstance) window.chartExecutorInstance.destroy();
-      const ctx = document.getElementById('chartExecutor');
+      const targetId = canvasId || 'chartExecutor';
+      const key = instanceKey || 'chartExecutorInstance';
+      if (window[key]) window[key].destroy();
+      const ctx = document.getElementById(targetId);
       if (!ctx) return;
       const entries = Array.isArray(rankingRows)
         ? rankingRows
@@ -12281,7 +12536,7 @@
         : [];
       const labels = entries.length ? entries.map(([, , nome]) => nome || '—') : ['Sem dados'];
       const data = entries.length ? entries.map(([, qtd]) => Number(qtd)) : [0];
-      window.chartExecutorInstance = new Chart(ctx, {
+      window[key] = new Chart(ctx, {
         type: 'bar',
         data: { labels, datasets: [{ label: 'Cálculos concluídos no período', data, backgroundColor: 'rgba(255,183,77,.7)', borderRadius: 4 }] },
         options: {
@@ -12311,6 +12566,7 @@
           status: (document.getElementById('relFiltroStatus') || {}).value || '',
           tipo: (document.getElementById('relFiltroTipo') || {}).value || '',
           clienteId: (document.getElementById('relFiltroCliente') || {}).value || '',
+          dateBasis: _relatorioBasePeriodo(),
           calculos: DB.getAllCalculos()
         }
       ) : null);
@@ -12337,13 +12593,18 @@
         const onTime = rows.filter(d => !d.prazo || domain.demandConclusionDate(d) <= domain.dateOnly(d.prazo)).length;
         return Math.round((onTime / rows.length) * 100);
       }) : [];
+      const receivedSeriesLabel = a && a.periodDateBasis === 'criacao'
+        ? 'Demandas criadas'
+        : a && a.periodDateBasis === 'conclusao'
+          ? 'Demandas no período (conclusão)'
+          : 'Demandas recebidas';
       window.chartRelInstance = new Chart(ctx, {
         type: 'line',
         data: {
           labels,
           datasets: [
             { label: 'SLA (%)', data: slaByMonth, borderColor: '#42A5F5', backgroundColor: 'rgba(66,165,245,.1)', fill: false, tension: .35, pointBackgroundColor: '#42A5F5', spanGaps: true },
-            { label: 'Demandas recebidas', data: a ? a.series.received : [], borderColor: '#FFB74D', backgroundColor: 'rgba(255,183,77,.1)', fill: false, tension: .35, pointBackgroundColor: '#FFB74D', yAxisID: 'y2' },
+            { label: receivedSeriesLabel, data: a ? a.series.received : [], borderColor: '#FFB74D', backgroundColor: 'rgba(255,183,77,.1)', fill: false, tension: .35, pointBackgroundColor: '#FFB74D', yAxisID: 'y2' },
             { label: 'Demandas concluídas', data: a ? a.series.concluded : [], borderColor: '#4CAF50', backgroundColor: 'rgba(76,175,80,.1)', fill: false, tension: .35, pointBackgroundColor: '#4CAF50', yAxisID: 'y2' }
           ]
         },
@@ -12366,13 +12627,19 @@
           status: (document.getElementById('relFiltroStatus') || {}).value || '',
           tipo: (document.getElementById('relFiltroTipo') || {}).value || '',
           clienteId: (document.getElementById('relFiltroCliente') || {}).value || '',
+          dateBasis: _relatorioBasePeriodo(),
           calculos: DB.getAllCalculos()
         }
       ) : null);
       const source = mode === 'calculos' ? (a ? a.calculations.typeCounts : {}) : (a ? a.typeCounts : {});
       const entries = Object.entries(source).sort((x, y) => y[1] - x[1]);
       const title = document.getElementById('chartTiposTitle');
-      if (title) title.textContent = mode === 'calculos' ? 'Cálculos por tipo (cadastrados no período)' : 'Demandas por tipo principal (recebidas no período)';
+      const demandTypeTitle = a && a.periodDateBasis === 'criacao'
+        ? 'Demandas por tipo principal (criadas no período)'
+        : a && a.periodDateBasis === 'conclusao'
+          ? 'Demandas por tipo principal (concluídas no período)'
+          : 'Demandas por tipo principal (recebidas no período)';
+      if (title) title.textContent = mode === 'calculos' ? 'Cálculos por tipo (cadastrados no período)' : demandTypeTitle;
       window.chartTiposInstance = new Chart(ctx, { type: 'doughnut', data: { labels: entries.map(e => e[0]), datasets: [{ data: entries.map(e => e[1]), backgroundColor: _dlsChartColors(entries.length, 0.75), borderWidth: 0, hoverOffset: 8 }] }, options: { ...chartBaseOpts, animation: false, cutout: '60%', plugins: { ...chartBaseOpts.plugins, tooltip: { callbacks: { label: c => `${c.label}: ${c.parsed} ${mode === 'calculos' ? 'cálculo(s)' : 'demanda(s)'}` } } } } });
     }
 
@@ -12415,6 +12682,7 @@
           const pageId = active ? active.id.replace('page-', '') : '';
           // silently re-render the current page
           if (pageId === 'dashboard') renderDashboard();
+          else if (pageId === 'ranking') renderRankingPage();
           else if (pageId === 'demandas') { renderDemandasTable(); updateBadges(); }
           else if (pageId === 'kanban') renderKanban();
           else if (pageId === 'prazos') renderPrazos();
@@ -12479,7 +12747,16 @@
       try {
         DB.cache = null;
         DB.seed();
-        renderDashboard();
+        // A página inicial só permanece no dashboard se o perfil tiver essa
+        // permissão. Quem recebeu apenas o Ranking (sem dashboard.view) entra
+        // direto na página de ranking, sem expor os demais indicadores.
+        const initialActive = document.querySelector('.page.active');
+        const initialPageId = initialActive ? initialActive.id.replace('page-', '') : '';
+        if (!initialPageId || !AUTH.has(PAGE_ACCESS[initialPageId])) {
+          showPage(firstAllowedPage());
+        } else if (initialPageId === 'dashboard') {
+          renderDashboard();
+        }
         showMigrationWarning();
         updateBadges();
         buildNotifs();

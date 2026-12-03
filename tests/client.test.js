@@ -198,7 +198,7 @@ test('dashboard oferece granularidade e encaminha os cartões e séries ao relat
   assert.match(html, /<option value="calculos" selected>Cálculos \(padrão\)<\/option>/);
   assert.match(html, /id="rankingPeriodo"/);
   assert.match(html, /<option value="mes_atual" selected>Mês atual<\/option>/);
-  assert.match(html, /calculationMetricsFor\(calcVisible/);
+  assert.match(html, /const rankingRows = _rankingRowsFor\(rankingPeriod, _rankingData\(true\)\)/);
   assert.match(html, /abrirRelatorioDashboard\('', '', 'relReclamantesTable', 'demandas'\)/);
   assert.match(html, /abrirRelatorioDashboard\('', '', 'relCalcTable', 'calculos'\)/);
   assert.match(html, /abrirRelatorioDashboard\('atrasada', '', 'relDemandasResumo', 'demandas'\)/);
@@ -225,8 +225,8 @@ test('relatórios priorizam cálculos e mantêm demandas como visão opcional', 
 
 test('ranking usa cálculos concluídos no período e preserva total histórico', () => {
   assert.match(html, /const rankingPeriod = _rankingPeriodo\(\)/);
-  assert.match(html, /const rankingRows = calcs\.map\(c => \{/);
-  assert.match(html, /calculationMetricsFor\(calcVisible, \{/);
+  assert.match(html, /function _rankingRowsFor\(period, data\)/);
+  assert.match(html, /calculationMetricsFor\(ctx\.calculos, \{/);
   assert.match(html, /const score = m \? m\.concludedPeriod : null/);
   assert.match(html, /Total histórico: \$\{totalHist\} cálculo\(s\)/);
   assert.match(html, /Cálculos concluídos no período do ranking/);
@@ -234,6 +234,37 @@ test('ranking usa cálculos concluídos no período e preserva total histórico'
   assert.match(html, /function aplicarPresetRanking\(preset\)/);
   assert.match(html, /function marcarRankingPersonalizado\(\)/);
   assert.match(html, /<option value="personalizado">Personalizado<\/option>/);
+});
+
+test('ranking completo fica disponível a todos os perfis sem liberar o dashboard', () => {
+  assert.match(html, /<div class="nav-item" onclick="showPage\('ranking'\)">/);
+  assert.match(html, /<div class="page" id="page-ranking">/);
+  assert.match(html, /ranking: 'ranking\.view'/);
+  assert.match(html, /'ranking\.view': true/);
+  assert.match(html, /if \(id === 'ranking'\) renderRankingPage\(\);/);
+  assert.match(html, /if \(!initialPageId \|\| !AUTH\.has\(PAGE_ACCESS\[initialPageId\]\)\) \{\s*showPage\(firstAllowedPage\(\)\);/);
+  assert.match(html, /function renderRankingPage\(\)/);
+  assert.match(html, /const data = _rankingData\(true\);/);
+  assert.match(html, /_rankingListHtml\(rows, \{ clickable: false, erroCalculosRanking \}\)/);
+  assert.match(html, /const rankingRows = _rankingRowsFor\(rankingPeriod, _rankingData\(true\)\)/);
+  assert.match(html, /Ranking global por cálculos concluídos/);
+  assert.match(html, /onclick="showPage\('ranking'\)" title="Abrir o ranking completo/);
+});
+
+test('relatórios permitem escolher a base do período e recolher seções', () => {
+  assert.match(html, /id="relBasePeriodo"/);
+  assert.match(html, /<option value="requisicao" selected>Base: data de requisição<\/option>/);
+  assert.match(html, /<option value="criacao">Base: criação da demanda<\/option>/);
+  assert.match(html, /<option value="conclusao">Base: conclusão \(demanda\/cálculos\)<\/option>/);
+  assert.match(html, /function _relatorioBasePeriodo\(\)/);
+  assert.match(html, /dateBasis: basePeriodo,/);
+  assert.match(html, /domain\.demandPeriodDate\(d, basePeriodo\)/);
+  assert.match(html, /id="relReclamantesCollapse" class="table-wrap report-collapsible is-collapsed"|class="table-wrap report-collapsible is-collapsed" id="relReclamantesCollapse"/);
+  assert.match(html, /id="relConclusoesCollapse" class="table-wrap report-collapsible is-collapsed"|class="table-wrap report-collapsible is-collapsed" id="relConclusoesCollapse"/);
+  assert.match(html, /id="relImpugnacaoCollapse" class="report-collapsible is-collapsed"|class="report-collapsible is-collapsed" id="relImpugnacaoCollapse"/);
+  assert.match(html, /function toggleReportCollapse\(targetId\)/);
+  assert.match(html, /\.report-collapsible\.is-collapsed \{\s*display: none/);
+  assert.match(html, /@media print \{[\s\S]*?\.report-collapsible\.is-collapsed \{\s*display: block !important/);
 });
 
 test('usuário comum vê demandas pelo vínculo com calculista e não por id de perfil', () => {

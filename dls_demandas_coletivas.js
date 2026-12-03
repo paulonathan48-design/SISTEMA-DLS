@@ -58,6 +58,16 @@
     'personalizado'
   ]);
 
+  // Base de data usada para selecionar as demandas de um relatório.
+  // O padrão histórico continua sendo a data de requisição (com fallback
+  // para a criação quando a requisição não foi informada).
+  const PERIOD_DATE_BASES = Object.freeze(['requisicao', 'criacao', 'conclusao']);
+  const PERIOD_DATE_BASIS_LABELS = Object.freeze({
+    requisicao: 'Data de requisição',
+    criacao: 'Data de criação da demanda',
+    conclusao: 'Data de conclusão (demanda/cálculos)'
+  });
+
   const CALC_STATUS_LABELS = Object.freeze({
     pendente: 'Pendente',
     andamento: 'Em andamento',
@@ -435,6 +445,27 @@
     return timestampDateOnly(d.concluidaEm || d.concluida_em);
   }
 
+  function demandCreationDate(demanda) {
+    const d = demanda || {};
+    return timestampDateOnly(d.criadoEm || d.criado_em);
+  }
+
+  function normalizePeriodDateBasis(value) {
+    const basis = text(value);
+    return PERIOD_DATE_BASES.includes(basis) ? basis : 'requisicao';
+  }
+
+  // Data da demanda usada para o recorte do período. A base "conclusão"
+  // também é usada pelo relatório para explicar a seleção das demandas;
+  // os indicadores de cálculos continuam usando suas próprias datas de
+  // cadastro e conclusão.
+  function demandPeriodDate(demanda, basis) {
+    const chosen = normalizePeriodDateBasis(basis);
+    if (chosen === 'criacao') return demandCreationDate(demanda);
+    if (chosen === 'conclusao') return demandConclusionDate(demanda);
+    return receivedDate(demanda);
+  }
+
   function isoAddDays(iso, days) {
     const stable = dateOnly(iso);
     if (!stable) return '';
@@ -605,6 +636,8 @@
       opts.to,
       now
     );
+    const periodDateBasis = normalizePeriodDateBasis(opts.dateBasis || opts.periodDateBasis);
+    const periodDateOf = d => demandPeriodDate(d, periodDateBasis);
     const requestedStatus = text(opts.status).toLowerCase();
     const statusFilter = DEMAND_STATUSES.includes(requestedStatus) ? requestedStatus : '';
     const typeFilter = text(opts.tipo);
@@ -660,12 +693,12 @@
       return true;
     });
 
-    const received = selected.filter(d => dateInPeriod(receivedDate(d), period));
+    const received = selected.filter(d => dateInPeriod(periodDateOf(d), period));
     const concluded = selected.filter(d => normalizeDemandStatus(d.status) === 'entregue'
       && dateInPeriod(demandConclusionDate(d), period));
     const delivered = selected.filter(d => normalizeDemandStatus(d.status) === 'entregue');
     const legacyDeliveredWithoutDate = delivered.filter(d => !demandConclusionDate(d));
-    const receivedWithoutDate = selected.filter(d => !receivedDate(d));
+    const receivedWithoutDate = selected.filter(d => !periodDateOf(d));
     const open = selected.filter(d => !TERMINAL_DEMAND_STATUSES.includes(normalizeDemandStatus(d.status)));
     const overdueOpen = open.filter(d => d.prazo && dateOnly(d.prazo) < today);
     const statuses = {};
@@ -699,7 +732,7 @@
 
     const granularity = BUCKET_GRANULARITIES.includes(text(opts.granularity)) ? text(opts.granularity) : 'mensal';
     const bucketDates = [];
-    received.forEach(d => { const date = receivedDate(d); if (date) bucketDates.push(date); });
+    received.forEach(d => { const date = periodDateOf(d); if (date) bucketDates.push(date); });
     concluded.forEach(d => { const date = demandConclusionDate(d); if (date) bucketDates.push(date); });
     calculations.filter(c => c && c.ativo !== false).forEach(c => {
       const created = dateOnly(c.createdAt || c.created_at);
@@ -727,7 +760,7 @@
     const calculationSeries = buckets.map(() => 0);
     const calculationCreatedSeries = buckets.map(() => 0);
     received.forEach(d => {
-      const key = bucketKeyForDate(receivedDate(d), granularity);
+      const key = bucketKeyForDate(periodDateOf(d), granularity);
       const i = bucketIndex.get(key);
       if (i !== undefined) {
         receivedSeries[i] += 1;
@@ -827,6 +860,8 @@
 
     return {
       period,
+      periodDateBasis,
+      periodDateBasisLabel: PERIOD_DATE_BASIS_LABELS[periodDateBasis],
       granularity,
       totalSelected: selected.length,
       totalAll: all.length,
@@ -1972,6 +2007,8 @@
     CONCLUSION_SCOPES,
     MONEY_LIMIT,
     PERIOD_PRESETS,
+    PERIOD_DATE_BASES,
+    PERIOD_DATE_BASIS_LABELS,
     CALC_STATUS_LABELS,
     DEMAND_STATUS_LABELS,
     SAO_PAULO_TIME_ZONE,
@@ -2002,7 +2039,10 @@
     differenceText,
     receivedDate,
     demandReceivedDate: receivedDate,
+    demandCreationDate,
     demandConclusionDate,
+    normalizePeriodDateBasis,
+    demandPeriodDate,
     periodRange,
     dateInPeriod,
     monthBuckets,

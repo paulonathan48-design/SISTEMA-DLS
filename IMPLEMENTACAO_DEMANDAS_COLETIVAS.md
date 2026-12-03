@@ -203,8 +203,19 @@ padrão; a visão de demandas permanece selecionável para conferência e opera�
 - O ranking usa cálculos concluídos no período selecionado, com **mês atual**
   como padrão, reinício na virada do mês e total histórico exibido ao lado da
   pontuação. O período do ranking é independente do período do dashboard.
+- A página **Ranking** expõe a concorrência completa a todos os perfis com
+  `ranking.view`, inclusive quem não tem `dashboard.view`. O ranking do
+  dashboard também usa o cache completo de demandas/cálculos; os demais
+  indicadores continuam escopados pelas demandas visíveis ao usuário.
 - “Demandas concluídas” continua separado e usa a regra legada em
   `dls_demandas`; no dashboard e no relatório ela é uma visão opcional.
+- No relatório, a base do período pode ser `requisicao` (fallback para
+  `criadoEm`), `criacao` (`criadoEm`) ou `conclusao` (`concluidaEm`). A base
+  seleciona demandas, séries, reclamantes e rótulos; cálculos continuam usando
+  `createdAt`/`concluidoEm` e o crédito congelado.
+- As seções de reclamantes, conclusões/impugnações e comparações financeiras
+  congeladas iniciam recolhidas, expandem sob demanda e são forçadas a expandir
+  na impressão.
 - A data de agrupamento no frontend e na view usa `America/Sao_Paulo`.
 - A ficha do calculista mostra carga/demandas, demandas concluídas, participação
   na equipe e produção de cálculos com rótulos distintos.
@@ -1297,3 +1308,22 @@ novo ensaio local/homologação.
   backup de produção no navegador não foi reexecutada neste rollout. O caminho
   recomendado para incidentes é correção para frente, com backup antes de
   qualquer restore.
+
+### 18.5 Ranking global, base do período e seções recolhidas
+
+- A suíte estática passou a **85/85**, incluindo testes de base
+  requisição/criação/conclusão, acesso à página Ranking e estado inicial
+  recolhido das três seções de relatório.
+- Smoke local autenticado com a carga de aproximadamente 1,6 mil demandas e
+  cálculos e 13 calculistas:
+  - administrador e usuário comum viram as mesmas 13 linhas de ranking;
+  - um perfil sem demandas visíveis continuou vendo o ranking completo;
+  - o dashboard ocultou o restante dos indicadores quando `dashboard.view` foi
+    removido, mas manteve a página Ranking acessível;
+  - a troca da base do relatório alterou títulos, coluna de data e contagens de
+    demandas sem mudar as métricas próprias dos cálculos;
+  - as três seções iniciaram recolhidas, expandiram/recolheram pelo botão e
+    mantiveram o CSS de expansão na impressão;
+  - a exportação XLSX foi acionada com filtro reduzido e sem erros de console.
+- Nenhum dado de produção foi gravado nesse smoke; a validação usou a carga
+  local e perfis temporários em memória.

@@ -33,7 +33,11 @@ sem migração de banco.
 - **Indicadores por cálculo (01/12/2026):** dashboard, relatórios, ranking e
   XLSX usam cálculos por padrão; demandas continuam como visão opcional. O
   ranking reinicia no mês atual, exibe o total histórico e aceita período
-  próprio. Suíte estática: **82/82**.
+  próprio. Há uma página **Ranking** dedicada, com concorrência completa para
+  todos os perfis, sem liberar o restante do dashboard. Relatórios permitem
+  contar o período por requisição, criação ou conclusão da demanda, e as seções
+  de reclamantes, conclusões/impugnações e comparações congeladas iniciam
+  recolhidas. Suíte estática: **85/85**.
 - **Linha de base no momento da migração:** 1.416 demandas, 1.347 reclamantes,
   1.416 cálculos e 1.423 vínculos; zero demanda sem filhos, zero cálculo aberto
   em demanda entregue, zero `bulk_pendentes`, zero cálculo entregue sem crédito
@@ -159,11 +163,20 @@ sem migração de banco.
     cálculo; incluem criados/concluídos no período, hoje, mês, total cadastrado,
     total histórico concluído e itens sem data;
   - **demandas**: regra legada por `dls_demandas`, preservada para conferência e
-    detalhe operacional.
-- O ranking do dashboard usa cálculos concluídos no período selecionado,
-  **mês atual por padrão**, reinicia na virada do mês e exibe o total histórico
-  ao lado da pontuação do período. O período do ranking é independente do
-  período dos demais indicadores.
+    detalhe operacional. A base do período pode ser **data de requisição**
+    (fallback para criação), **criação da demanda** ou **conclusão da
+    demanda/cálculos**; a base afeta demandas, séries, reclamantes e rótulos,
+    enquanto os indicadores de cálculo continuam usando as datas próprias de
+    cadastro e conclusão do cálculo.
+- As seções de reclamantes, conclusões/impugnações e comparações financeiras
+  congeladas dos relatórios iniciam **recolhidas** e só expandem por ação do
+  usuário; a impressão força a expansão.
+- O ranking do dashboard e a página **Ranking** usam cálculos concluídos no
+  período selecionado, **mês atual por padrão**, reiniciam na virada do mês e
+  exibem o total histórico ao lado da pontuação do período. A página Ranking
+  mostra a concorrência completa para todos os perfis com `ranking.view`; o
+  restante do dashboard continua limitado ao escopo de demandas do usuário. O
+  período do ranking é independente do período dos demais indicadores.
 - A exclusão de uma demanda usa a RPC transacional
   `dls_excluir_demanda_completa`; a exclusão isolada de reclamante com cálculo é
   bloqueada por `ON DELETE RESTRICT`.
