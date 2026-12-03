@@ -26,18 +26,19 @@ sem migração de banco.
 - **Migração:** v5 idempotente + reconciliação + v6 executadas no SQL Editor do
   Supabase em uma transação. O schema cache foi recarregado; as tabelas v6 e as
   RPCs existem e as duas tabelas novas têm RLS habilitado com uma política cada.
-- **Frontend:** deploy atual de `0f36313` na Vercel; o domínio
+- **Frontend:** deploy atual de `a7d3c30` na Vercel; o domínio
   `https://sistema-dls.vercel.app` serve a versão v5/v6 com **cálculos como
-  indicador principal**. O commit `57430ab` foi o rollout v5/v6 que reutilizou o
-  formatador `Intl` e reduziu o relatório completo de ~11–14 s para ~4,2 s.
-- **Indicadores por cálculo (01/12/2026):** dashboard, relatórios, ranking e
-  XLSX usam cálculos por padrão; demandas continuam como visão opcional. O
-  ranking reinicia no mês atual, exibe o total histórico e aceita período
-  próprio. Há uma página **Ranking** dedicada, com concorrência completa para
-  todos os perfis, sem liberar o restante do dashboard. Relatórios permitem
-  contar o período por requisição, criação ou conclusão da demanda, e as seções
-  de reclamantes, conclusões/impugnações e comparações congeladas iniciam
-  recolhidas. Suíte estática: **85/85**.
+  indicador principal**, ranking global e base de período nos relatórios. O
+  commit `57430ab` foi o rollout v5/v6 que reutilizou o formatador `Intl` e
+  reduziu o relatório completo de ~11–14 s para ~4,2 s.
+- **Indicadores por cálculo e ranking global (03/12/2026):** dashboard,
+  relatórios, ranking e XLSX usam cálculos por padrão; demandas continuam como
+  visão opcional. O ranking reinicia no mês atual, exibe o total histórico e
+  aceita período próprio. Há uma página **Ranking** dedicada, com concorrência
+  completa para todos os perfis, sem liberar o restante do dashboard. Relatórios
+  permitem contar o período por requisição, criação ou conclusão da demanda, e
+  as seções de reclamantes, conclusões/impugnações e comparações congeladas
+  iniciam recolhidas. Suíte estática: **85/85**.
 - **Linha de base no momento da migração:** 1.416 demandas, 1.347 reclamantes,
   1.416 cálculos e 1.423 vínculos; zero demanda sem filhos, zero cálculo aberto
   em demanda entregue, zero `bulk_pendentes`, zero cálculo entregue sem crédito

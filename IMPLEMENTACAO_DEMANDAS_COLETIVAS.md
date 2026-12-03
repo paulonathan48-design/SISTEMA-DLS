@@ -1327,3 +1327,6 @@ novo ensaio local/homologação.
   - a exportação XLSX foi acionada com filtro reduzido e sem erros de console.
 - Nenhum dado de produção foi gravado nesse smoke; a validação usou a carga
   local e perfis temporários em memória.
+- O commit `a7d3c30` foi publicado na Vercel. O domínio
+  `https://sistema-dls.vercel.app` respondeu HTTP 200 já com a página Ranking,
+  o seletor de base do período e os rótulos novos no HTML servido.
