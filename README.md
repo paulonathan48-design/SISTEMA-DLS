@@ -1,4 +1,4 @@
-﻿# SISTEMA-DLS
+﻿# DLS Nexus (SISTEMA-DLS)
 
 Aplicação web estática de gestão de demandas jurídicas, hospedada no Vercel e
 persistida no Supabase via API REST. A interface principal está em `index.html`
@@ -21,16 +21,16 @@ sem migração de banco.
 > administrador durante a janela; a diferença de uma demanda em relação ao
 > backup pré-migração é essa exclusão, não perda da migração.
 
-## Status de produção (atualizado em 01/12/2026)
+## Status de produção (atualizado em 23/12/2026)
 
 - **Migração:** v5 idempotente + reconciliação + v6 executadas no SQL Editor do
   Supabase em uma transação. O schema cache foi recarregado; as tabelas v6 e as
   RPCs existem e as duas tabelas novas têm RLS habilitado com uma política cada.
-- **Frontend:** deploy atual de `a7d3c30` na Vercel; o domínio
+- **Frontend:** deploy atual de `ac44829` na Vercel; o domínio
   `https://sistema-dls.vercel.app` serve a versão v5/v6 com **cálculos como
-  indicador principal**, ranking global e base de período nos relatórios. O
-  commit `57430ab` foi o rollout v5/v6 que reutilizou o formatador `Intl` e
-  reduziu o relatório completo de ~11–14 s para ~4,2 s.
+  indicador principal**, ranking global, base de período nos relatórios e o nome
+  visível **DLS Nexus**. O commit `57430ab` foi o rollout v5/v6 que reutilizou o
+  formatador `Intl` e reduziu o relatório completo de ~11–14 s para ~4,2 s.
 - **Indicadores por cálculo e ranking global (03/12/2026):** dashboard,
   relatórios, ranking e XLSX usam cálculos por padrão; demandas continuam como
   visão opcional. O ranking reinicia no mês atual, exibe o total histórico e
@@ -39,6 +39,13 @@ sem migração de banco.
   permitem contar o período por requisição, criação ou conclusão da demanda, e
   as seções de reclamantes, conclusões/impugnações e comparações congeladas
   iniciam recolhidas. Suíte estática: **85/85**.
+- **DLS Nexus e persistência de status manual (23/12/2026):** o nome visível do
+  sistema passou a ser **DLS Nexus** no título da aba, sidebar, login e
+  configuração inicial, mantendo a marca DLS nos relatórios e exportações. O
+  auto-atrasado agora reconhece alterações manuais tanto no histórico legado
+  quanto na RPC v6, ignora eventos do sistema/migração e não sobrescreve um
+  status escolhido pelo usuário, mesmo que a escolha tenha ocorrido antes do
+  vencimento. Suíte estática: **88/88**.
 - **Linha de base no momento da migração:** 1.416 demandas, 1.347 reclamantes,
   1.416 cálculos e 1.423 vínculos; zero demanda sem filhos, zero cálculo aberto
   em demanda entregue, zero `bulk_pendentes`, zero cálculo entregue sem crédito

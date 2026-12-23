@@ -1330,3 +1330,27 @@ novo ensaio local/homologação.
 - O commit `a7d3c30` foi publicado na Vercel. O domínio
   `https://sistema-dls.vercel.app` respondeu HTTP 200 já com a página Ranking,
   o seletor de base do período e os rótulos novos no HTML servido.
+
+### 18.6 DLS Nexus e persistência de status manual
+
+- Diagnóstico somente leitura em produção: o histórico de demandas mostrou
+  alterações manuais feitas pela RPC v6 (`Status alterado de atrasada para
+  Aguardando Cliente`) sendo revertidas minutos depois por eventos
+  `Prazo vencido - marcado automaticamente como Atrasada` do sistema.
+- Causa raiz: `DB.statusDefinidoManualmente` procurava apenas o texto legado
+  `/status alterado para/i` e ainda exigia que a alteração manual fosse posterior
+  ao prazo. Por isso a RPC v6 não era reconhecida e o auto-atrasado sobrescrevia
+  status manuais de demandas vencidas.
+- Correção: `demandStatusChangedManually` no módulo de domínio reconhece os
+  formatos legado e RPC v6, ignora autores `sistema`/`migracao_v6` e não depende
+  de data; o auto-atrasado usa esse helper. Na criação, um status diferente do
+  padrão `triagem` também é registrado como escolha manual.
+- O nome visível do sistema foi alterado para **DLS Nexus** no `<title>`,
+  metadados de aplicação, sidebar, login e configuração inicial, preservando o
+  logo e a marca DLS nos relatórios e exportações.
+- Verificação: suíte estática **88/88**; smoke local sem autenticação (sem
+  gravação em produção) confirmou título/sidebar/login DLS Nexus, helper
+  reconhecendo histórico legado e RPC v6, ignorando eventos automáticos e sem
+  erros de console. O commit `ac44829` foi publicado e
+  `https://sistema-dls.vercel.app` passou a responder HTTP 200 com o novo nome
+  e a correção no HTML servido.
