@@ -458,3 +458,46 @@ test('sistema usa o nome DLS Nexus e preserva a marca DLS', () => {
   assert.match(html, /const DLS_BRAND_B64 = Object\.freeze\(\{/);
   assert.match(html, /DLS_XLSX\.addSheet\(wb, \{ name: 'Resumo', title: 'DLS - Demandas'/);
 });
+
+test('todas as exportações oferecem o campo Relatório para clientes', () => {
+  for (const id of ['demandasRelatorioClientes', 'relRelatorioClientes', 'calcProdRelatorioClientes']) {
+    const idx = html.indexOf(`id="${id}"`);
+    assert.ok(idx > 0, `checkbox ${id} deve existir`);
+    const labelStart = html.lastIndexOf('<label', idx);
+    const labelEnd = html.indexOf('</label>', idx);
+    assert.ok(labelStart >= 0 && labelEnd > idx, `checkbox ${id} deve estar em um label`);
+    const block = html.slice(labelStart, labelEnd + 8);
+    assert.match(block, /class="client-report-option"/);
+    assert.match(block, /type="checkbox"/);
+    assert.match(block, /Relatório para clientes/);
+  }
+  const templatePath = path.join(__dirname, '..', 'assets', 'relatorio_clientes_template.xlsx');
+  assert.ok(fs.existsSync(templatePath), 'modelo XLSX do relatório para clientes deve existir');
+  assert.ok(fs.statSync(templatePath).size > 100000, 'modelo deve preservar estilos e logotipos');
+});
+
+test('Relatório para clientes preenche o modelo XLSX preservando layout e tabulação', () => {
+  assert.match(html, /function dlsRelatorioClientesSelecionado\(id\)/);
+  assert.match(html, /const DLS_CLIENT_REPORT = \(\(\) => \{/);
+  assert.match(html, /const TEMPLATE_FILE = 'assets\/relatorio_clientes_template\.xlsx';/);
+  assert.match(html, /const rows = domain\.clientReportRows\(opts\.rows \|\| \[\], opts\.demandasById \|\| \{\}, \{/);
+  assert.match(html, /text: domain\.clientReportHeaderText\(new Date\(\)\),/);
+  assert.match(html, /ws\.getCell\('A3'\)\.value = domain\.clientReportPeriodLabel\(opts\.from, opts\.to\);/);
+  assert.match(html, /await wb\.xlsx\.load\(templateBuffer\.slice\(0\)\);/);
+  assert.match(html, /ws\.unMergeCells\('A6:J6'\);/);
+  assert.match(html, /footerRow\.getCell\(1\)\.value = `QUANTIDADE DE CÁLCULOS: \$\{rows\.length\}`;/);
+  assert.match(html, /ws\.mergeCells\(footerRowNumber, 1, footerRowNumber, 10\);/);
+  assert.match(html, /downloadFile\(filename, output, 'application\/vnd\.openxmlformats-officedocument\.spreadsheetml\.sheet'\);/);
+
+  assert.match(html, /if \(dlsRelatorioClientesSelecionado\('demandasRelatorioClientes'\)\) \{[\s\S]*?DLS_CLIENT_REPORT\.exportar\(\{/);
+  assert.match(html, /if \(dlsRelatorioClientesSelecionado\('calcProdRelatorioClientes'\)\) \{[\s\S]*?DLS_CLIENT_REPORT\.exportar\(\{/);
+  assert.match(html, /if \(dlsRelatorioClientesSelecionado\('relRelatorioClientes'\)\) \{[\s\S]*?DLS_CLIENT_REPORT\.exportar\(\{/);
+  assert.equal((html.match(/DLS_CLIENT_REPORT\.exportar\(\{/g) || []).length, 3);
+
+  const demandasFn = html.slice(html.indexOf('function exportarDemandas()'), html.indexOf('function openModalCalc('));
+  assert.match(demandasFn, /AUTH\.require\('demandas\.view'\)/);
+  const prodFn = html.slice(html.indexOf('function exportarProducaoCalculos()'), html.indexOf('function imprimirRelatorio()'));
+  assert.match(prodFn, /AUTH\.require\('relatorios\.export'\)/);
+  const relFn = html.slice(html.indexOf('function exportarRelatorio()'), html.indexOf('function exportarRelatorio()') + 2000);
+  assert.match(relFn, /AUTH\.require\('relatorios\.export'\)/);
+});

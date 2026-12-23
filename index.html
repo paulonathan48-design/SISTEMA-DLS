@@ -1160,6 +1160,33 @@
       gap: 8px
     }
 
+    .client-report-option {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 9px;
+      border: 1px solid var(--navy-border);
+      border-radius: 6px;
+      background: var(--white-08);
+      color: var(--white-70);
+      font-size: 12px;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      user-select: none
+    }
+
+    .client-report-option:hover {
+      color: var(--white);
+      border-color: var(--blue-light)
+    }
+
+    .client-report-option input {
+      accent-color: var(--blue-light);
+      margin: 0;
+      cursor: pointer
+    }
+
     .filters {
       display: flex;
       gap: 8px;
@@ -2374,7 +2401,11 @@
           <div class="sec-title">Gestão de Demandas</div>
           <div class="text-sm text-muted" id="demandasSubtitle">Carregando...</div>
         </div>
-        <div class="sec-actions">
+        <div class="sec-actions" style="flex-wrap:wrap;align-items:center">
+          <label class="client-report-option" title="Marque para exportar o Excel no layout LISTA DE PROCESSOS do relatório para clientes">
+            <input type="checkbox" id="demandasRelatorioClientes">
+            Relatório para clientes
+          </label>
           <button class="btn btn-ghost btn-sm" onclick="exportarDemandas()" title="Exportar no mesmo padrão da aba Relatórios, com logotipo DLS"><i class="fas fa-file-excel"></i> Exportar Excel</button>
           <button class="btn btn-primary" onclick="openModalNovaDemanda()"><i class="fas fa-plus"></i> Nova
             Demanda</button>
@@ -2651,6 +2682,10 @@
           </label>
           <button class="btn btn-ghost btn-sm" onclick="limparFiltrosRelatorio()" title="Limpar filtros"><i class="fas fa-times"></i></button>
           <button class="btn btn-ghost btn-sm" onclick="imprimirRelatorio()" title="Imprimir relatório com o logotipo DLS"><i class="fas fa-print"></i> Imprimir</button>
+          <label class="client-report-option" title="Marque para exportar o Excel no layout LISTA DE PROCESSOS do relatório para clientes">
+            <input type="checkbox" id="relRelatorioClientes">
+            Relatório para clientes
+          </label>
           <button class="btn btn-ghost btn-sm" onclick="exportarRelatorio()"><i class="fas fa-file-excel"></i> Exportar Excel</button>
         </div>
       </div>
@@ -2841,6 +2876,10 @@
             <select class="form-select" id="calcProdTipo" style="width:200px;padding:6px 10px" onchange="renderProducaoCalculos()">
               <option value="">Todos os tipos</option>
             </select>
+            <label class="client-report-option" title="Marque para exportar o Excel no layout LISTA DE PROCESSOS do relatório para clientes">
+              <input type="checkbox" id="calcProdRelatorioClientes">
+              Relatório para clientes
+            </label>
             <button class="btn btn-ghost btn-sm" onclick="exportarProducaoCalculos()" title="Exportar os cálculos no mesmo padrão da aba Relatórios, com logotipo DLS"><i class="fas fa-file-excel"></i> Exportar cálculos</button>
           </div>
         </div>
@@ -3802,6 +3841,127 @@
         ];
       });
     }
+
+    function dlsRelatorioClientesSelecionado(id) {
+      const el = document.getElementById(id);
+      return !!(el && el.checked);
+    }
+
+    const DLS_CLIENT_REPORT = (() => {
+      const TEMPLATE_FILE = 'assets/relatorio_clientes_template.xlsx';
+      let templatePromise = null;
+
+      function cloneStyle(style) {
+        return style ? JSON.parse(JSON.stringify(style)) : {};
+      }
+
+      function loadTemplate() {
+        if (!templatePromise) {
+          const url = new URL(TEMPLATE_FILE, window.location.href).href;
+          templatePromise = fetch(url)
+            .then(response => {
+              if (!response.ok) throw new Error(`Modelo do relatório para clientes não encontrado (${response.status}).`);
+              return response.arrayBuffer();
+            })
+            .catch(err => {
+              templatePromise = null;
+              throw err;
+            });
+        }
+        return templatePromise;
+      }
+
+      async function exportar(options) {
+        const opts = options || {};
+        if (!window.ExcelJS) {
+          throw new Error('Biblioteca avançada de Excel não carregou. Verifique a internet e tente novamente.');
+        }
+        const domain = window.DLSDomain;
+        if (!domain || typeof domain.clientReportRows !== 'function') {
+          throw new Error('Módulo de regras não carregado. Recarregue a página antes de exportar.');
+        }
+        if (!DB.hasColetivas()) {
+          throw new Error('O Relatório para clientes está disponível após a migração v5 (cálculos).');
+        }
+        if (DB.hasColetivas() && !DB.relatedDataReady()) {
+          throw new Error('Os dados de reclamantes/cálculos/equipe não foram carregados. Recarregue a página antes de exportar.');
+        }
+        const clientes = Array.isArray(opts.clientes) ? opts.clientes : DB.getClientes();
+        const calcs = Array.isArray(opts.calcs) ? opts.calcs : DB.getCalculistas();
+        const lookup = opts.lookup || dlsExportLookup({ domain, calcs, clientes, relatedReady: DB.relatedDataReady() });
+        const rows = domain.clientReportRows(opts.rows || [], opts.demandasById || {}, {
+          clienteName: id => id ? dlsExportClienteName(id, lookup) : ''
+        });
+
+        const templateBuffer = await loadTemplate();
+        const wb = new ExcelJS.Workbook();
+        await wb.xlsx.load(templateBuffer.slice(0));
+        const ws = wb.getWorksheet('Sheet') || wb.worksheets[0];
+        if (!ws) throw new Error('O modelo do relatório para clientes não possui planilha.');
+
+        ws.getCell('D1').value = {
+          text: domain.clientReportHeaderText(new Date()),
+          hyperlink: 'mailto:fiscal.dlsace@gmail.com'
+        };
+        ws.getCell('A3').value = domain.clientReportPeriodLabel(opts.from, opts.to);
+
+        const dataStyles = [];
+        for (let col = 1; col <= 11; col += 1) {
+          dataStyles[col] = cloneStyle(ws.getRow(5).getCell(col).style);
+        }
+        const dataHeight = Number(ws.getRow(5).height) || 24;
+        const footerStyles = [];
+        for (let col = 1; col <= 10; col += 1) {
+          footerStyles[col] = cloneStyle(ws.getRow(6).getCell(col).style);
+        }
+        const footerHeight = Number(ws.getRow(6).height) || 22;
+
+        ws.unMergeCells('A6:J6');
+        const oldRowCount = ws.rowCount;
+        for (let r = 5; r <= oldRowCount; r += 1) {
+          const oldRow = ws.getRow(r);
+          oldRow.values = [];
+          oldRow.style = {};
+          oldRow.height = undefined;
+        }
+
+        rows.forEach((values, index) => {
+          const row = ws.getRow(5 + index);
+          row.height = dataHeight;
+          for (let col = 1; col <= 11; col += 1) {
+            const cell = row.getCell(col);
+            let value = values[col - 1];
+            if (value === '' || value === undefined) value = null;
+            if (col === 1) value = Number(value) || 0;
+            cell.value = value;
+            cell.style = cloneStyle(dataStyles[col]);
+          }
+        });
+
+        const footerRowNumber = 5 + rows.length;
+        const footerRow = ws.getRow(footerRowNumber);
+        footerRow.height = footerHeight;
+        for (let col = 1; col <= 10; col += 1) {
+          footerRow.getCell(col).style = cloneStyle(footerStyles[col]);
+          if (col > 1) footerRow.getCell(col).value = null;
+        }
+        footerRow.getCell(11).value = null;
+        footerRow.getCell(11).style = {};
+        footerRow.getCell(1).value = `QUANTIDADE DE CÁLCULOS: ${rows.length}`;
+        ws.mergeCells(footerRowNumber, 1, footerRowNumber, 10);
+
+        const output = await wb.xlsx.writeBuffer();
+        const filename = opts.filename || domain.clientReportFilename({
+          clientName: opts.clientName || '',
+          from: opts.from,
+          to: opts.to
+        });
+        downloadFile(filename, output, 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        return rows.length;
+      }
+
+      return { exportar, loadTemplate };
+    })();
 
     const DB = {
       KEY_DEMANDAS: 'dls_demandas',
@@ -8810,6 +8970,28 @@
         demandasById[d.id] = d;
         (d.calculos || []).forEach(c => calculosExport.push({ ...c, demandaId: d.id }));
       });
+      if (dlsRelatorioClientesSelecionado('demandasRelatorioClientes')) {
+        const filtroCliente = (document.getElementById('filterCliente') || {}).value || '';
+        const clienteNome = filtroCliente
+          ? ((exportLookup.clientes.find(c => String(c.id) === String(filtroCliente)) || {}).nome || '')
+          : '';
+        DLS_CLIENT_REPORT.exportar({
+          rows: calculosExport,
+          demandasById,
+          from: '',
+          to: '',
+          clientes: exportLookup.clientes,
+          calcs: exportLookup.calcs,
+          lookup: exportLookup,
+          clientName: clienteNome
+        }).then(total => {
+          showToast(`${total} cálculo(s) exportado(s) no Relatório para clientes.`);
+        }).catch(err => {
+          console.error('[DLS] Falha ao gerar o Relatório para clientes (demandas):', err);
+          showToast('Falha ao gerar o Relatório para clientes: ' + (err?.message || err), true);
+        });
+        return;
+      }
       const norm = (status) => domain ? domain.normalizeDemandStatus(status) : status;
       const statusCount = (status) => demandas.filter(d => norm(d.status) === status).length;
       const resumoRows = [
@@ -10864,6 +11046,27 @@
           || String(a.tipo || '').localeCompare(String(b.tipo || ''), 'pt-BR');
       });
 
+      if (dlsRelatorioClientesSelecionado('calcProdRelatorioClientes')) {
+        DLS_CLIENT_REPORT.exportar({
+          rows,
+          demandasById: ctx.demandasById,
+          from: ctx.from,
+          to: ctx.to,
+          clientes,
+          calcs,
+          lookup: exportLookup,
+          clientName: clienteId
+            ? ((clientes.find(c => String(c.id) === String(clienteId)) || {}).nome || '')
+            : ''
+        }).then(total => {
+          showToast(`${total} cálculo(s) exportado(s) no Relatório para clientes.`);
+        }).catch(err => {
+          console.error('[DLS] Falha ao gerar o Relatório para clientes (produção):', err);
+          showToast('Falha ao gerar o Relatório para clientes: ' + (err?.message || err), true);
+        });
+        return;
+      }
+
       const periodo = `${fmtData(ctx.from) || 'início'} a ${fmtData(ctx.to) || 'hoje'}`;
       const concluidos = rows.filter(c => domain.normalizeCalcStatus(c.status) === 'entregue').length;
       const abertos = rows.filter(c => c.ativo !== false && domain.calculationIsOpen(c)).length;
@@ -10980,6 +11183,26 @@
       const hojeExp = hojeLocal();
       const clientes = DB.getClientes();
       const exportLookup = dlsExportLookup({ domain, calcs, clientes, relatedReady: DB.relatedDataReady() });
+      if (dlsRelatorioClientesSelecionado('relRelatorioClientes')) {
+        DLS_CLIENT_REPORT.exportar({
+          rows: calculosFiltradosExp,
+          demandasById: demandasByIdAll,
+          from: periodoInicio,
+          to: periodoFim,
+          clientes,
+          calcs,
+          lookup: exportLookup,
+          clientName: clienteFiltro
+            ? ((clientes.find(c => String(c.id) === String(clienteFiltro)) || {}).nome || '')
+            : ''
+        }).then(total => {
+          showToast(`${total} cálculo(s) exportado(s) no Relatório para clientes.`);
+        }).catch(err => {
+          console.error('[DLS] Falha ao gerar o Relatório para clientes (relatórios):', err);
+          showToast('Falha ao gerar o Relatório para clientes: ' + (err?.message || err), true);
+        });
+        return;
+      }
       const sla = analitica.sla;
       const filtrosTxt = [
         statusFiltro ? `Status: ${domain.demandStatusLabel(statusFiltro)}` : '',

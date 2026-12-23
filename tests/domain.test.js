@@ -931,3 +931,60 @@ test('detecta status de demanda alterado manualmente em historico legado e RPC v
   assert.equal(domain.demandStatusChangedManually({}), false);
   assert.equal(domain.demandStatusChangedManually(null), false);
 });
+
+test('relatório para clientes reproduz cabeçalho, período e nome do arquivo modelo', () => {
+  assert.equal(domain.clientReportDateExtenso('2026-12-23T15:00:00Z'), '23 de Dezembro de 2026');
+  assert.equal(
+    domain.clientReportHeaderText('2026-12-23T15:00:00Z'),
+    'DLS ASSESSORIA E CONSULTORIA PÚBLICA E EMPRESARIAL\n' +
+    'Rua José Flauzindo Sandoval 469, 14505-100  - ITUVERAVA/SP\n' +
+    '                                 (16) 99172-1666   - fiscal.dlsace@gmail.com                                   23 de Dezembro de 2026'
+  );
+  assert.equal(domain.clientReportPeriodLabel('2026-11-01', '2026-11-30'), 'Período de 01/11/2026 até 30/11/2026');
+  assert.equal(domain.clientReportPeriodLabel('2026-11-01', ''), 'Período a partir de 01/11/2026');
+  assert.equal(domain.clientReportPeriodLabel('', ''), 'Todo o período');
+  assert.equal(domain.clientReportSlug('Data Prev'), 'DATA_PREV');
+  assert.equal(
+    domain.clientReportFilename({ clientName: 'DATA PREV', from: '2026-11-01', to: '2026-11-30' }),
+    'Producao_DLS_DATA_PREV_2026-11.xlsx'
+  );
+});
+
+test('relatório para clientes gera uma linha por cálculo ativo nas colunas e ordem do modelo', () => {
+  const demandasById = {
+    'DLS-1': {
+      numero: 'DLS-2026-1002', processo: '0100752-80.2018.5.01.0006', chamado: 'CH-1', clienteId: 'CLI-1',
+      prazo: '2026-11-30',
+      reclamantes: [
+        { id: 'REC-1', nome: 'Marisa Pelosi Marques', ativo: true, ordem: 0 },
+        { id: 'REC-4', nome: 'Reclamante Inativo', ativo: false, ordem: 1 }
+      ]
+    },
+    'DLS-2': {
+      numero: 'DLS-2026-189', processo: '0000001-11.2024.5.02.0001', clienteId: 'CLI-1',
+      prazo: '2026-12-20',
+      reclamantes: [
+        { id: 'REC-2', nome: 'Carlos Alberto', ativo: true, ordem: 0 },
+        { id: 'REC-3', nome: 'Bia Souza', ativo: true, ordem: 1 }
+      ]
+    }
+  };
+  const rows = domain.clientReportRows([
+    {
+      id: 'C2', demandaId: 'DLS-1', reclamanteId: 'REC-1', tipo: 'Cálculo Civil', escopo: 'individual',
+      prazo: '2026-11-10', status: 'entregue', concluidoEm: '2026-11-03T12:00:00Z', ativo: true
+    },
+    {
+      id: 'C1', demandaId: 'DLS-2', tipo: 'E-Social', escopo: 'coletivo',
+      status: 'andamento', ativo: true
+    },
+    {
+      id: 'C3', demandaId: 'DLS-1', reclamanteId: 'REC-1', tipo: 'Cálculo Trabalhista', escopo: 'individual',
+      ativo: false
+    }
+  ], demandasById, { clienteName: id => ({ 'CLI-1': 'DATA PREV' }[id] || '') });
+  assert.deepEqual(rows, [
+    [1, 'DLS-2026-1002', '0100752-80.2018.5.01.0006', 'CH-1', 'DATA PREV', 'Marisa Pelosi Marques', '', 'Cálculo Cível', '10/11/2026', '03/11/2026', ''],
+    [2, 'DLS-2026-189', '0000001-11.2024.5.02.0001', '', 'DATA PREV', 'Carlos Alberto; Bia Souza', '', 'E-Social', '20/12/2026', '', '']
+  ]);
+});

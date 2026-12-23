@@ -281,6 +281,121 @@
     }
   }
 
+  const CLIENT_REPORT_MONTHS = Object.freeze([
+    'Janeiro', 'Fevereiro', 'Março', 'Abril', 'Maio', 'Junho',
+    'Julho', 'Agosto', 'Setembro', 'Outubro', 'Novembro', 'Dezembro'
+  ]);
+
+  function clientReportDateExtenso(value) {
+    const parts = saoPauloParts(value || new Date());
+    if (!parts) return '';
+    return `${String(parts.day).padStart(2, '0')} de ${CLIENT_REPORT_MONTHS[parts.month - 1] || ''} de ${parts.year}`;
+  }
+
+  // Texto do cabeçalho do relatório para clientes, no mesmo formato do
+  // arquivo modelo (empresa, endereço, contato e data por extenso).
+  function clientReportHeaderText(value) {
+    return [
+      'DLS ASSESSORIA E CONSULTORIA PÚBLICA E EMPRESARIAL',
+      'Rua José Flauzindo Sandoval 469, 14505-100  - ITUVERAVA/SP',
+      `                                 (16) 99172-1666   - fiscal.dlsace@gmail.com                                   ${clientReportDateExtenso(value)}`
+    ].join('\n');
+  }
+
+  function clientReportPeriodLabel(from, to) {
+    const start = dateOnly(from);
+    const end = dateOnly(to);
+    if (start && end) return `Período de ${formatDateBR(start)} até ${formatDateBR(end)}`;
+    if (start) return `Período a partir de ${formatDateBR(start)}`;
+    if (end) return `Período até ${formatDateBR(end)}`;
+    return 'Todo o período';
+  }
+
+  function clientReportPeriodTag(from, to) {
+    const start = dateOnly(from);
+    const end = dateOnly(to);
+    if (start && end) {
+      if (start.slice(0, 7) === end.slice(0, 7)) return start.slice(0, 7);
+      return `${start}_a_${end}`;
+    }
+    if (start) return start.slice(0, 7);
+    if (end) return end.slice(0, 7);
+    return 'COMPLETO';
+  }
+
+  function clientReportSlug(value) {
+    const normalized = text(value)
+      .normalize('NFD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .toUpperCase()
+      .replace(/[^A-Z0-9]+/g, '_')
+      .replace(/^_+|_+$/g, '');
+    return normalized || 'CLIENTES';
+  }
+
+  function clientReportFilename(options) {
+    const opts = options || {};
+    const slug = clientReportSlug(opts.clientName || opts.clienteNome || 'CLIENTES');
+    return `Producao_DLS_${slug}_${clientReportPeriodTag(opts.from, opts.to)}.xlsx`;
+  }
+
+  // Monta as linhas da "LISTA DE PROCESSOS" (uma por cálculo ativo), com a
+  // mesma ordem e colunas do arquivo modelo do relatório para clientes.
+  function clientReportRows(calculos, demandasById, options) {
+    const opts = options || {};
+    const byId = demandasById || {};
+    const clienteName = typeof opts.clienteName === 'function' ? opts.clienteName : () => '';
+    const rows = [];
+    (calculos || []).forEach(c => {
+      if (!c || c.ativo === false) return;
+      const demandaId = text(c.demandaId || c.demanda_id || (c.demanda && c.demanda.id) || '');
+      const d = byId[demandaId] || c.demanda || {};
+      const activeRecs = activeClaimants(d.reclamantes);
+      let reclamante = '';
+      if (normalizeScope(c.escopo) === 'coletivo') {
+        const nomes = activeRecs.map(r => text(r.nome)).filter(Boolean);
+        reclamante = nomes.length ? nomes.join('; ') : 'Coletivo';
+      } else {
+        const recId = text(c.reclamanteId || c.reclamante_id);
+        const rec = activeRecs.find(r => text(r.id) === recId)
+          || (d.reclamantes || []).find(r => r && text(r.id) === recId);
+        if (rec && text(rec.nome)) reclamante = text(rec.nome);
+        else reclamante = text(d.reclamante);
+      }
+      let cliente = '';
+      try { cliente = text(clienteName(d.clienteId)); } catch (err) { cliente = ''; }
+      if (!cliente) cliente = text(d.clienteId);
+      const tipo = normalizeCalcType(c.tipo) || text(c.tipo);
+      rows.push({
+        sortNumero: text(d.numero || demandaId),
+        sortReclamante: reclamante,
+        sortTipo: tipo,
+        sortId: text(c.id),
+        values: [
+          0,
+          text(d.numero || demandaId),
+          text(d.processo),
+          text(d.chamado),
+          cliente,
+          reclamante,
+          '',
+          tipo,
+          formatDateBR(effectiveDeadline(c, d)),
+          formatDateBR(conclusionDate(c)),
+          ''
+        ]
+      });
+    });
+    rows.sort((a, b) => a.sortNumero.localeCompare(b.sortNumero, 'pt-BR')
+      || a.sortReclamante.localeCompare(b.sortReclamante, 'pt-BR')
+      || a.sortTipo.localeCompare(b.sortTipo, 'pt-BR')
+      || a.sortId.localeCompare(b.sortId, 'pt-BR'));
+    return rows.map((row, index) => {
+      row.values[0] = index + 1;
+      return row.values;
+    });
+  }
+
   function toSaoPauloInput(value) {
     if (!value) return '';
     const p = saoPauloParts(value);
@@ -2033,6 +2148,13 @@
     formatDateBR,
     formatTimeBR,
     formatDateTimeBR,
+    clientReportDateExtenso,
+    clientReportHeaderText,
+    clientReportPeriodLabel,
+    clientReportPeriodTag,
+    clientReportSlug,
+    clientReportFilename,
+    clientReportRows,
     toSaoPauloInput,
     fromSaoPauloInput,
     isoAddDays,
