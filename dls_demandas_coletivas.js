@@ -335,6 +335,18 @@
     return DEMAND_STATUSES.includes(normalized) ? normalized : (fallback || 'triagem');
   }
 
+  // Detecta se o status da demanda já foi escolhido manualmente pelo usuário.
+  // Reconhece o formato legado ("Status alterado para ...") e o da RPC v6
+  // ("Status alterado de ... para ..."). Eventos automáticos do sistema não contam.
+  function demandStatusChangedManually(demand) {
+    const history = Array.isArray(demand && demand.historico) ? demand.historico : [];
+    return history.some(entry => {
+      const texto = text(entry && entry.texto);
+      const autor = text(entry && entry.autor).toLowerCase();
+      return /status alterado/i.test(texto) && autor !== 'sistema' && autor !== 'migracao_v6';
+    });
+  }
+
   function normalizedLookup(value) {
     return text(value)
       .normalize('NFD')
@@ -2028,6 +2040,7 @@
     normalizeScope,
     normalizeCalcStatus,
     normalizeDemandStatus,
+    demandStatusChangedManually,
     normalizeCalcType,
     normalizeConclusionType,
     conclusionLabel,

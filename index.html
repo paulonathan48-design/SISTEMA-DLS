@@ -4,7 +4,9 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>DLS · Sistema de Gestão Operacional</title>
+  <title>DLS Nexus</title>
+  <meta name="application-name" content="DLS Nexus">
+  <meta name="apple-mobile-web-app-title" content="DLS Nexus">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link
     href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&family=Syne:wght@600;700;800&display=swap"
@@ -2083,7 +2085,7 @@
     <div class="sidebar-logo">
       <img class="dls-logo-img" data-dls-logo="mark" alt="DLS - Assessoria e Consultoria" width="44" height="44">
       <div class="logo-text">
-        <strong>DLS</strong>
+        <strong>DLS Nexus</strong>
         <span>Assessoria & Consultoria</span>
       </div>
     </div>
@@ -4350,28 +4352,22 @@
           return { ...c, concluidas: m.concluidas, ativas: m.ativas, sla: m.sla };
         });
       },
-      // Retorna true se o usuário definiu manualmente o status da demanda APÓS o prazo vencer.
-      // O histórico é gravado do mais recente para o mais antigo (unshift).
-      // Eventos do sistema ('marcado automaticamente como Atrasada') são ignorados.
-      // Assim, o vencimento automático continua marcando demandas que ninguém mexeu,
-      // mas não sobrescreve uma escolha explícita do usuário.
+      // Retorna true se o usuário já definiu manualmente o status da demanda.
+      // Reconhece o histórico legado ("Status alterado para ...") e o da RPC v6
+      // ("Status alterado de ... para ..."). Eventos automáticos do sistema são
+      // ignorados, inclusive se a escolha manual foi feita antes do prazo vencer.
       statusDefinidoManualmente(d) {
         if (!d) return false;
+        const domain = window.DLSDomain;
+        if (domain && typeof domain.demandStatusChangedManually === 'function') {
+          return domain.demandStatusChangedManually(d);
+        }
         const hist = Array.isArray(d.historico) ? d.historico : [];
-        const manual = hist.find(h => {
+        return hist.some(h => {
           const texto = String((h && h.texto) || '');
           const autor = String((h && h.autor) || '').trim().toLowerCase();
-          return /status alterado para/i.test(texto) && autor !== 'sistema';
+          return /status alterado/i.test(texto) && autor !== 'sistema' && autor !== 'migracao_v6';
         });
-        if (!manual) return false;
-        const ts = this.parseDataBR(manual.data);
-        if (!ts) return false;
-        const prazo = String(d.prazo || '').slice(0, 10);
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(prazo)) return false;
-        const domain = window.DLSDomain;
-        const fimIso = domain && domain.fromSaoPauloInput ? domain.fromSaoPauloInput(prazo + 'T23:59:59') : '';
-        const fimPrazo = fimIso ? new Date(fimIso) : new Date(prazo + 'T23:59:59');
-        return ts > fimPrazo;
       },
       parseDataBR(value) {
         if (!value) return null;
@@ -5910,7 +5906,7 @@
         <img class="login-brand-logo" src="${DLS_BRAND.full}" alt="DLS - Assessoria e Consultoria Pública e Empresarial">
         <div style="text-align:center;margin-bottom:20px">
           <strong style="font-family:Syne;font-size:20px">Configuração Inicial</strong>
-          <div class="text-sm text-muted">Crie o administrador do sistema</div>
+          <div class="text-sm text-muted">Crie o administrador do DLS Nexus</div>
         </div>
         <div class="mb16" style="padding:12px;border-radius:8px;background:rgba(21,101,192,.12);color:var(--blue-light);font-size:13px">
           <i class="fas fa-info-circle" style="margin-right:6px"></i>Nenhum usuário cadastrado ainda. Crie o primeiro administrador para começar.
@@ -5940,7 +5936,7 @@
       <div style="width:min(420px,100%);background:var(--navy-mid);border:1px solid var(--navy-border);border-radius:12px;padding:28px;box-shadow:var(--shadow)">
         <img class="login-brand-logo" src="${DLS_BRAND.full}" alt="DLS - Assessoria e Consultoria Pública e Empresarial">
         <div style="text-align:center;margin-bottom:24px">
-          <strong style="font-family:Syne;font-size:20px">Acesso DLS</strong>
+          <strong style="font-family:Syne;font-size:20px">Acesso DLS Nexus</strong>
           <div class="text-sm text-muted">Entre com seu usuário e senha</div>
         </div>
         ${message ? `<div class="mb14" style="padding:10px;border-radius:8px;background:${msgColor}">${message}</div>` : ''}
@@ -7461,11 +7457,23 @@
 
       if (!editId) {
         const identidade = DB.proximaIdentidadeDemanda();
+        const agoraCriacao = dlsDateTimeBR(new Date());
+        const historicoCriacao = [];
+        // Se o usuário escolheu um status diferente do padrão já na criação,
+        // registra a escolha para o auto-atrasado não sobrescrevê-la depois.
+        if (agregado.demanda.status && agregado.demanda.status !== 'triagem') {
+          historicoCriacao.push({
+            data: agoraCriacao,
+            texto: `Status alterado para "${domain.demandStatusLabel(agregado.demanda.status)}"`,
+            autor: currentUserName()
+          });
+        }
+        historicoCriacao.push({ data: agoraCriacao, texto: 'Demanda criada', autor: currentUserName() });
         agregado.demanda.id = identidade.id;
         agregado.demanda.numero = identidade.numero;
         agregado.demanda.criadoEm = new Date().toISOString();
         agregado.demanda.updatedAt = agregado.demanda.criadoEm;
-        agregado.demanda.historico = [{ data: dlsDateTimeBR(new Date()), texto: 'Demanda criada', autor: currentUserName() }];
+        agregado.demanda.historico = historicoCriacao;
         agregado.reclamantes.forEach(r => { r.demandaId = identidade.id; });
         preparados.calculos.forEach(c => { c.demandaId = identidade.id; });
         agregado.responsaveis.forEach(r => { r.demandaId = identidade.id; });
@@ -12783,8 +12791,8 @@
         })();
 
         // Auto-mark overdue — NÃO sobrescreve status definido manualmente pelo usuário.
-        // Uma demanda só é marcada como 'atrasada' automaticamente quando o usuário
-        // ainda não mexeu no status dela (último evento do histórico não é manual).
+        // Uma demanda só é marcada como 'atrasada' automaticamente quando nunca teve
+        // o status alterado manualmente (histórico legado ou RPC v6).
         // Restrito às demandas visíveis: um usuário comum não pode alterar registros alheios.
         (function () {
           const domain = window.DLSDomain;

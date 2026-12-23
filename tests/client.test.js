@@ -433,3 +433,28 @@ test('usuários podem concluir cálculos e entregar demandas com permissões pr�
   assert.match(html, /if \(window\.AUTH && !window\.AUTH\.has\('demandas\.entregar'\)\) \{\s*throw new Error\('Você não tem permissão para entregar demandas\.'\);/);
   assert.doesNotMatch(html, /Somente administradores podem concluir, reabrir ou corrigir o crédito de cálculos/);
 });
+
+test('auto-atrasado respeita status manual legado e RPC v6', () => {
+  const start = html.indexOf('statusDefinidoManualmente(d)');
+  const end = html.indexOf('parseDataBR(value)', start);
+  assert.ok(start > 0 && end > start, 'método statusDefinidoManualmente deve existir');
+  const block = html.slice(start, end);
+  assert.match(block, /domain\.demandStatusChangedManually\(d\)/);
+  assert.match(block, /\/status alterado\/i\.test\(texto\)/);
+  assert.match(block, /autor !== 'sistema' && autor !== 'migracao_v6'/);
+  assert.doesNotMatch(block, /fromSaoPauloInput\(prazo/, 'não deve exigir alteração manual posterior ao prazo');
+  assert.match(html, /if \(DB\.statusDefinidoManualmente\(d\)\) return;/);
+  assert.match(html, /Status alterado para "\$\{domain\.demandStatusLabel\(agregado\.demanda\.status\)\}"/);
+});
+
+test('sistema usa o nome DLS Nexus e preserva a marca DLS', () => {
+  assert.match(html, /<title>DLS Nexus<\/title>/);
+  assert.match(html, /<meta name="application-name" content="DLS Nexus">/);
+  assert.match(html, /<meta name="apple-mobile-web-app-title" content="DLS Nexus">/);
+  assert.match(html, /<strong>DLS Nexus<\/strong>/);
+  assert.match(html, /Acesso DLS Nexus/);
+  assert.match(html, /Crie o administrador do DLS Nexus/);
+  assert.doesNotMatch(html, /<title>DLS · Sistema de Gestão Operacional<\/title>/);
+  assert.match(html, /const DLS_BRAND_B64 = Object\.freeze\(\{/);
+  assert.match(html, /DLS_XLSX\.addSheet\(wb, \{ name: 'Resumo', title: 'DLS - Demandas'/);
+});

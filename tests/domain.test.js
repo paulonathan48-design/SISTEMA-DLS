@@ -897,3 +897,37 @@ test('total de calculos cadastrados ignora registros inativos', () => {
   assert.equal(analytics.calculations.calendarTotal, 1);
   assert.equal(analytics.calculations.statusCounts.pendente, 1);
 });
+
+test('detecta status de demanda alterado manualmente em historico legado e RPC v6', () => {
+  const aposPrazo = domain.demandStatusChangedManually({
+    prazo: '2026-12-18',
+    historico: [
+      { data: '22/12/2026 08:54:14', texto: 'Status alterado de atrasada para Aguardando Cliente', autor: 'Enzo Massarioli' },
+      { data: '19/12/2026, 15:10:51', texto: 'Prazo vencido - marcado automaticamente como Atrasada', autor: 'Sistema' }
+    ]
+  });
+  assert.equal(aposPrazo, true, 'RPC v6 tambem conta como escolha manual');
+
+  const antesPrazo = domain.demandStatusChangedManually({
+    prazo: '2026-12-18',
+    historico: [
+      { data: '10/12/2026, 09:00:00', texto: 'Status alterado para "Entregue"', autor: 'Lavinya Lopes' }
+    ]
+  });
+  assert.equal(antesPrazo, true, 'escolha manual anterior ao vencimento nao pode ser sobrescrita');
+
+  const automatico = domain.demandStatusChangedManually({
+    historico: [
+      { texto: 'Prazo vencido - marcado automaticamente como Atrasada', autor: 'Sistema' },
+      { texto: 'Migracao v5/v6: calculo legado concluido conforme status entregue', autor: 'migracao_v6' }
+    ]
+  });
+  assert.equal(automatico, false, 'eventos do sistema e da migracao nao sao manuais');
+
+  const sistemaFalso = domain.demandStatusChangedManually({
+    historico: [{ texto: 'Status alterado de pendente para Aguardando Cliente', autor: 'sistema' }]
+  });
+  assert.equal(sistemaFalso, false);
+  assert.equal(domain.demandStatusChangedManually({}), false);
+  assert.equal(domain.demandStatusChangedManually(null), false);
+});
