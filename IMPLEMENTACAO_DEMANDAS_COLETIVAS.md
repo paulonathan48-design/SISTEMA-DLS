@@ -1354,3 +1354,47 @@ novo ensaio local/homologação.
   erros de console. O commit `ac44829` foi publicado e
   `https://sistema-dls.vercel.app` passou a responder HTTP 200 com o novo nome
   e a correção no HTML servido.
+
+### 18.7 Relatório para clientes no modelo LISTA DE PROCESSOS (23/12/2026)
+
+- As três exportações existentes ganharam o campo opcional **Relatório para
+  clientes** (`demandasRelatorioClientes`, `relRelatorioClientes` e
+  `calcProdRelatorioClientes`), sem alterar o comportamento padrão quando
+  desmarcado:
+  - **Demandas:** `exportarDemandas()` usa os cálculos das demandas já filtradas,
+    com cliente/arquivo sem período (`CLIENTES` + `COMPLETO` quando não há filtro).
+  - **Relatórios Gerenciais:** `exportarRelatorio()` usa `calculosFiltradosExp`,
+    o cliente e o período selecionados no relatório.
+  - **Produção de Cálculos:** `exportarProducaoCalculos()` usa as linhas já
+    filtradas do card de produção e o período global (`ctx.from`/`ctx.to`).
+- O modelo anexo foi sanitizado em `assets/relatorio_clientes_template.xlsx`
+  (290.991 bytes): todas as linhas de dados/PII foram removidas, permanecendo
+  cabeçalho, uma linha de dados em branco para captura de estilos, rodapé
+  mesclado `A6:J6`, dois logotipos, merges, larguras, painéis congelados,
+  bordas/estilos e hiperlink `mailto:fiscal.dlsace@gmail.com`. Os prefixos OOXML
+  foram normalizados para permitir a carga no ExcelJS 4.4.0.
+- `DLS_CLIENT_REPORT.exportar()` busca o modelo uma vez (com cache da Promise),
+  carrega-o via `ExcelJS`, atualiza `D1` com o cabeçalho oficial e a data por
+  extenso no fuso de São Paulo, atualiza `A3` com `Período de ... até ...` e
+  substitui as linhas a partir da linha 5. Cada linha usa os estilos capturados
+  da linha 5 do modelo (A–K, com G oculta) e altura 24; ao final grava
+  `QUANTIDADE DE CÁLCULOS: N` na linha `5 + N`, com os estilos do rodapé,
+  altura 22 e merge `A(5+N):J(5+N)`.
+- Os helpers puros em `dls_demandas_coletivas.js`
+  (`clientReportHeaderText`, `clientReportPeriodLabel`,
+  `clientReportFilename`, `clientReportRows`, entre outros) montam uma linha por
+  cálculo ativo, ordenada por número da demanda e desempates por reclamante,
+  tipo e id. As colunas seguem o modelo: `Nº`, `Demanda`, `Processo`, `Chamado`,
+  `Cliente`, `Reclamante`, `G` em branco, `Tipo` normalizado, `Prazo efetivo`,
+  `Data de conclusão` e `K` em branco; cálculo coletivo lista os reclamantes
+  ativos. O nome do arquivo segue `Producao_DLS_<CLIENTE>_<AAAA-MM>.xlsx`
+  (ex.: `Producao_DLS_DATA_PREV_2026-11.xlsx`).
+- Validação: suíte estática **92/92** (34 domínio, 17 SQL, 10 v6 e 31 cliente).
+  O módulo real extraído do `index.html` foi executado localmente contra o
+  modelo com ExcelJS 4.4.0 em cenários de 3, 0 e 1 linhas; os arquivos gerados
+  mantiveram os dois logotipos e âncoras, merges, hiperlink, painéis congelados,
+  larguras, alturas, estilos de célula, rodapé e contagem. Nenhum dado de
+  produção foi gravado.
+- O commit `7aad5fc` foi publicado; verificação somente leitura em produção
+  confirmou HTTP 200 para o novo modelo (`application/vnd.openxmlformats-officedocument.spreadsheetml.sheet`,
+  290.991 bytes) e para a página com os três campos novos.

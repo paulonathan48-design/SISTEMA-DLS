@@ -46,6 +46,17 @@ sem migração de banco.
   quanto na RPC v6, ignora eventos do sistema/migração e não sobrescreve um
   status escolhido pelo usuário, mesmo que a escolha tenha ocorrido antes do
   vencimento. Suíte estática: **88/88**.
+- **Relatório para clientes (23/12/2026):** Demandas, Relatórios Gerenciais e
+  Produção de Cálculos agora têm o campo opcional **Relatório para clientes**.
+  Quando marcado, o XLSX é preenchido sobre o modelo
+  `assets/relatorio_clientes_template.xlsx`, preservando cabeçalho, logotipos,
+  mesclagens, larguras, painéis congelados, bordas/estilos e rodapé. São geradas
+  linhas para os cálculos ativos já filtrados, ordenadas pelo número da demanda,
+  com período/data no cabeçalho, contagem no rodapé e nome no padrão
+  `Producao_DLS_<CLIENTE>_<AAAA-MM>.xlsx` (ou `CLIENTES`/`COMPLETO` sem filtro).
+  As exportações padrão sem a opção continuam inalteradas. Suíte estática:
+  **92/92**; modelo validado localmente com ExcelJS 4.4.0 em cenários de 0, 1 e 3
+  linhas, sem gravação em produção.
 - **Linha de base no momento da migração:** 1.416 demandas, 1.347 reclamantes,
   1.416 cálculos e 1.423 vínculos; zero demanda sem filhos, zero cálculo aberto
   em demanda entregue, zero `bulk_pendentes`, zero cálculo entregue sem crédito
@@ -98,6 +109,7 @@ sem migração de banco.
 | --- | --- |
 | `index.html` | Aplicação, telas, CRUDs, importação/exportação, relatórios e integração com Supabase. |
 | `assets/dls-logo.jpg`, `assets/dls-logo-mark.png` | Logotipo oficial DLS em versão completa e marca compacta; também embutidos como data URI em `index.html`. |
+| `assets/relatorio_clientes_template.xlsx` | Modelo sanitizado do relatório para clientes (`LISTA DE PROCESSOS`), com cabeçalho, dois logotipos, estilos, larguras, merges e rodapé preservados; as linhas são preenchidas em runtime. |
 | `dls_demandas_coletivas.js` | Regras de domínio compartilhadas: normalização, validação, prazos, crédito congelado, métricas, conversão legada e escaping. |
 | `dls_migration_v5_demandas_coletivas.sql` | Migração aditiva/idempotente: colunas, tabelas filhas, constraints, triggers, RPCs, backfill, view produtividade, RLS/grants. |
 | `dls_migration_v6_conclusao_impugnacao.sql` | Migração aditiva/idempotente v6: conclusões versionadas, snapshots imutáveis, itens de impugnação, RPCs de conclusão/status/restauração, normalização de tipos e proteção contra escrita direta. |
@@ -460,7 +472,7 @@ Se o PowerShell bloquear scripts `.ps1`, execute cada arquivo diretamente:
 `node tests/domain.test.js`, `node tests/sql.test.js`, `node tests/v6.test.js` e
 `node tests/client.test.js`.
 
-As suítes estáticas somam **78 testes**: 28 de domínio, 17 de SQL, 10 da v6 e 23
+As suítes estáticas somam **92 testes**: 34 de domínio, 17 de SQL, 10 da v6 e 31
 de cliente. O JavaScript inline também foi validado sem erro de sintaxe.
 
 A validação do JavaScript inline pode ser feita com o extrator/ESLint usado no
